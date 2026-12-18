@@ -17,6 +17,7 @@
 
 package tauargus.gui;
 import javax.swing.JTextField;
+import tauargus.model.Application;
 import tauargus.model.TableSet;
 
 public class DialogModularParameters extends DialogBase {
@@ -35,19 +36,44 @@ public class DialogModularParameters extends DialogBase {
         super(parent, modal);
         DialogModularParameters.tableSet = tableSet;
         initComponents();
+        
+        checkBoxEnableFCP.setSelected(tableSet.enableFCP);
+        checkBoxFreezeOnlySafe.setSelected(tableSet.freezeOnlySafeCells);
+        
+        checkBoxFreezeOnlySafe.setVisible(tableSet.enableFCP);
+        checkBoxFreezeOnlySafe.setEnabled(tableSet.enableFCP);
+        checkBoxFreezeOnlySafe.setSelected(tableSet.enableFCP);
+        
+        checkBoxEnableFCP.addActionListener(new java.awt.event.ActionListener() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                checkBoxFreezeOnlySafe.setEnabled(checkBoxEnableFCP.isSelected());
+                checkBoxFreezeOnlySafe.setVisible(checkBoxEnableFCP.isSelected());
+                pack();
+            }
+        });
+        
+        
         this.forOptimal = forOptimal;
         jLabelmaxTimeOptimal.setVisible(forOptimal);
         jTextmaxTimeOptimal.setHorizontalAlignment(JTextField.RIGHT);
         jTextmaxTimeOptimal.setVisible(forOptimal);
         jLabelMaxminutes.setVisible(forOptimal);
-        
+        jLabelLowerMarg.setVisible(Application.isAnco() && !forOptimal);
+        jLabelUpperMarg.setVisible(Application.isAnco() && !forOptimal);
+        jTextFieldUpperMarg.setVisible(Application.isAnco() && !forOptimal);
+        jTextFieldLowerMarg.setVisible(Application.isAnco() && !forOptimal);
+        pack();
     }
 
     public int showDialog() {
         if (forOptimal) {
             setTitle("Optimal options");
             labelModularParameters.setText("Options for the optimal suppression:");
+            checkBoxEnableFCP.setVisible(false);
+            checkBoxFreezeOnlySafe.setVisible(false); 
         }
+        this.pack();
         setLocationRelativeTo(this.getParent());
         setVisible(true);
         return returnValue;
@@ -66,12 +92,17 @@ public class DialogModularParameters extends DialogBase {
         checkBoxSingleton = new javax.swing.JCheckBox();
         checkBoxSingletonMultiple = new javax.swing.JCheckBox();
         checkBoxMinFreq = new javax.swing.JCheckBox();
-        panelCommand = new javax.swing.JPanel();
-        buttonOk = new javax.swing.JButton();
-        buttonCancel = new javax.swing.JButton();
         jLabelmaxTimeOptimal = new javax.swing.JLabel();
         jTextmaxTimeOptimal = new javax.swing.JTextField();
         jLabelMaxminutes = new javax.swing.JLabel();
+        jLabelLowerMarg = new javax.swing.JLabel();
+        jTextFieldLowerMarg = new javax.swing.JTextField();
+        jLabelUpperMarg = new javax.swing.JLabel();
+        jTextFieldUpperMarg = new javax.swing.JTextField();
+        buttonCancel = new javax.swing.JButton();
+        buttonOk = new javax.swing.JButton();
+        checkBoxEnableFCP = new javax.swing.JCheckBox();
+        checkBoxFreezeOnlySafe = new javax.swing.JCheckBox();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setTitle("Modular options");
@@ -93,12 +124,24 @@ public class DialogModularParameters extends DialogBase {
         checkBoxMinFreq.setSelected(true);
         checkBoxMinFreq.setText("Do Min Frequency");
 
-        buttonOk.setText("OK");
-        buttonOk.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                buttonOkActionPerformed(evt);
-            }
-        });
+        jLabelmaxTimeOptimal.setText("Max computing time");
+
+        jTextmaxTimeOptimal.setText("10");
+
+        jLabelMaxminutes.setText("minutes");
+
+        jLabelLowerMarg.setText("LOWERMARG");
+
+        jTextFieldLowerMarg.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        jTextFieldLowerMarg.setText("0.99");
+        jTextFieldLowerMarg.setToolTipText("");
+
+        jLabelUpperMarg.setText("UPPERMARG");
+
+        jTextFieldUpperMarg.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+        jTextFieldUpperMarg.setText("1.01");
+        jTextFieldUpperMarg.setMaximumSize(null);
+        jTextFieldUpperMarg.setMinimumSize(null);
 
         buttonCancel.setText("Cancel");
         buttonCancel.addActionListener(new java.awt.event.ActionListener() {
@@ -107,26 +150,21 @@ public class DialogModularParameters extends DialogBase {
             }
         });
 
-        javax.swing.GroupLayout panelCommandLayout = new javax.swing.GroupLayout(panelCommand);
-        panelCommand.setLayout(panelCommandLayout);
-        panelCommandLayout.setHorizontalGroup(
-            panelCommandLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(buttonOk, javax.swing.GroupLayout.PREFERRED_SIZE, 65, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addComponent(buttonCancel)
-        );
-        panelCommandLayout.setVerticalGroup(
-            panelCommandLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(panelCommandLayout.createSequentialGroup()
-                .addComponent(buttonOk)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(buttonCancel))
-        );
+        buttonOk.setText("OK");
+        buttonOk.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonOkActionPerformed(evt);
+            }
+        });
 
-        jLabelmaxTimeOptimal.setText("Max computing time for Optimal");
+        checkBoxEnableFCP.setText("Enable Frozen Cell Problem workaround");
+        checkBoxEnableFCP.addChangeListener(new javax.swing.event.ChangeListener() {
+            public void stateChanged(javax.swing.event.ChangeEvent evt) {
+                checkBoxEnableFCPStateChanged(evt);
+            }
+        });
 
-        jTextmaxTimeOptimal.setText("10");
-
-        jLabelMaxminutes.setText("minutes");
+        checkBoxFreezeOnlySafe.setText("Freeze only safe cells");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -135,45 +173,78 @@ public class DialogModularParameters extends DialogBase {
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(checkBoxSingleton)
-                            .addComponent(checkBoxSingletonMultiple)
-                            .addComponent(labelModularParameters))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(panelCommand, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(checkBoxMinFreq)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(jLabelmaxTimeOptimal)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jTextmaxTimeOptimal, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(jLabelMaxminutes)))
-                        .addGap(0, 0, Short.MAX_VALUE)))
+                    .addComponent(checkBoxEnableFCP, javax.swing.GroupLayout.DEFAULT_SIZE, 237, Short.MAX_VALUE)
+                    .addComponent(checkBoxMinFreq)
+                    .addComponent(checkBoxSingletonMultiple)
+                    .addComponent(checkBoxSingleton))
                 .addContainerGap())
+            .addGroup(layout.createSequentialGroup()
+                .addGap(6, 6, 6)
+                .addComponent(labelModularParameters)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(27, 27, 27)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(21, 21, 21)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(jLabelUpperMarg)
+                                .addGap(10, 10, 10))
+                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                                .addComponent(jLabelLowerMarg)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)))
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(jTextFieldUpperMarg, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(jTextFieldLowerMarg, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(jLabelmaxTimeOptimal)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jTextmaxTimeOptimal, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(jLabelMaxminutes))
+                    .addComponent(checkBoxFreezeOnlySafe, javax.swing.GroupLayout.PREFERRED_SIZE, 146, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(0, 0, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(buttonOk, javax.swing.GroupLayout.PREFERRED_SIZE, 65, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(buttonCancel)
+                .addGap(50, 50, 50))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(labelModularParameters)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(checkBoxSingleton)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(checkBoxSingletonMultiple))
-                    .addComponent(panelCommand, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(labelModularParameters)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(checkBoxSingleton)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(checkBoxSingletonMultiple)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(checkBoxMinFreq)
-                .addGap(18, 18, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(checkBoxEnableFCP)
+                .addGap(0, 0, 0)
+                .addComponent(checkBoxFreezeOnlySafe)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabelLowerMarg)
+                    .addComponent(jTextFieldLowerMarg, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabelUpperMarg)
+                    .addComponent(jTextFieldUpperMarg, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabelmaxTimeOptimal)
                     .addComponent(jTextmaxTimeOptimal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(jLabelMaxminutes))
-                .addContainerGap(25, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(buttonOk)
+                    .addComponent(buttonCancel))
+                .addContainerGap())
         );
 
         pack();
@@ -188,7 +259,24 @@ public class DialogModularParameters extends DialogBase {
         tableSet.singletonSingletonCheck = checkBoxSingleton.isSelected();
         tableSet.singletonMultipleCheck = checkBoxSingletonMultiple.isSelected();
         tableSet.minFreqCheck = checkBoxMinFreq.isSelected();
-       {tableSet.maxTimeOptimal = Integer.parseInt(jTextmaxTimeOptimal.getText());}
+       
+        tableSet.enableFCP = checkBoxEnableFCP.isSelected();
+        tableSet.freezeOnlySafeCells = checkBoxFreezeOnlySafe.isSelected(); 
+        
+        int fcpMode = -1; 
+        if (tableSet.enableFCP) {
+            fcpMode = tableSet.freezeOnlySafeCells ? 1 : 0;
+        }
+        
+        try (java.io.PrintWriter out = new java.io.PrintWriter("fcp_variant.txt")) {
+            out.println(fcpMode);
+        } catch (Exception e) {
+            // Failsafe
+        }
+        
+        tableSet.maxTimeOptimal = Integer.parseInt(jTextmaxTimeOptimal.getText());
+        tableSet.SetLowerMarg(Double.parseDouble(jTextFieldLowerMarg.getText()));
+        tableSet.SetUpperMarg(Double.parseDouble(jTextFieldUpperMarg.getText()));
         returnValue = APPROVE_OPTION;
         setVisible(false);
         dispose();
@@ -199,57 +287,25 @@ public class DialogModularParameters extends DialogBase {
         dispose();
     }//GEN-LAST:event_DialogClosing
 
-//    /**
-//     * @param args the command line arguments
-//     */
-//    public static void main(String args[]) {
-//        /* Set the Nimbus look and feel */
-//        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-//        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-//         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-//         */
-//        try {
-//            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-//                if ("Nimbus".equals(info.getName())) {
-//                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-//                    break;
-//                }
-//            }
-//        } catch (ClassNotFoundException ex) {
-//            java.util.logging.Logger.getLogger(DialogModularParameters.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        } catch (InstantiationException ex) {
-//            java.util.logging.Logger.getLogger(DialogModularParameters.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        } catch (IllegalAccessException ex) {
-//            java.util.logging.Logger.getLogger(DialogModularParameters.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-//            java.util.logging.Logger.getLogger(DialogModularParameters.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        }
-//        //</editor-fold>
-//
-//        /* Create and display the dialog */
-//        java.awt.EventQueue.invokeLater(new Runnable() {
-//            public void run() {
-//                DialogModularParameters dialog = new DialogModularParameters(new javax.swing.JFrame(), tableSet, false, true);
-//                dialog.addWindowListener(new java.awt.event.WindowAdapter() {
-//                    @Override
-//                    public void windowClosing(java.awt.event.WindowEvent e) {
-//                        System.exit(0);
-//                    }
-//                });
-//                dialog.setVisible(true);
-//            }
-//        });
-//    }
+    private void checkBoxEnableFCPStateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_checkBoxEnableFCPStateChanged
+        if (!checkBoxEnableFCP.isSelected()) checkBoxFreezeOnlySafe.setSelected(false);
+    }//GEN-LAST:event_checkBoxEnableFCPStateChanged
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton buttonCancel;
     private javax.swing.JButton buttonOk;
+    private javax.swing.JCheckBox checkBoxEnableFCP;
+    private javax.swing.JCheckBox checkBoxFreezeOnlySafe;
     private javax.swing.JCheckBox checkBoxMinFreq;
     private javax.swing.JCheckBox checkBoxSingleton;
     private javax.swing.JCheckBox checkBoxSingletonMultiple;
+    private javax.swing.JLabel jLabelLowerMarg;
     private javax.swing.JLabel jLabelMaxminutes;
+    private javax.swing.JLabel jLabelUpperMarg;
     private javax.swing.JLabel jLabelmaxTimeOptimal;
+    private javax.swing.JTextField jTextFieldLowerMarg;
+    private javax.swing.JTextField jTextFieldUpperMarg;
     private javax.swing.JTextField jTextmaxTimeOptimal;
     private javax.swing.JLabel labelModularParameters;
-    private javax.swing.JPanel panelCommand;
     // End of variables declaration//GEN-END:variables
 }

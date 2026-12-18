@@ -37,6 +37,7 @@ import javax.swing.event.TableModelEvent;
 import javax.swing.event.TableModelListener;
 import javax.swing.table.AbstractTableModel;
 import tauargus.model.Application;
+import tauargus.model.ArgusException;
 import tauargus.model.Metadata;
 import tauargus.model.ProgressSwingWorker;
 import tauargus.model.TableSet;
@@ -75,7 +76,7 @@ public class DialogSpecifyTablesMicro extends DialogBase {
     public static final int APPROVE_OPTION = 0;
     private boolean hasBeenModified = false;
 
-    private static final Logger logger = Logger.getLogger(DialogSpecifyTablesMicro.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(DialogSpecifyTablesMicro.class.getName());
     
      /*
      Creates new form DialogSpecifyTablesMicro
@@ -417,6 +418,10 @@ public class DialogSpecifyTablesMicro extends DialogBase {
         buttonAddTable.setEnabled(!selectedExplanatoryVariableListModel.isEmpty() && responseVariable != null);
     }
     
+    private void organiseHoldings(){
+        checkBoxUseHoldingsInfo.setEnabled(!checkBoxApplyWeights.isSelected());
+    }
+    
     private void organiseAllOptions() {
         organiseCostOptions();
         organiseDominanceRuleOptions();
@@ -426,6 +431,7 @@ public class DialogSpecifyTablesMicro extends DialogBase {
         organiseZeroUnsafeRuleOptions();
         organiseButtonAddTableOption();
         organiseDistanceOption();
+        organiseHoldings();
         SelectPanel();
     }
     
@@ -451,6 +457,7 @@ public class DialogSpecifyTablesMicro extends DialogBase {
         organiseRequestRuleOptions();
         organiseMinimumFrequencyRuleOptions();
         organiseButtonAddTableOption();
+        checkBoxApplyWeights.setEnabled(!checkBoxUseHoldingsInfo.isSelected());
     }
     
     /**
@@ -780,7 +787,6 @@ public class DialogSpecifyTablesMicro extends DialogBase {
             public int getSize() { return strings.length; }
             public Object getElementAt(int i) { return strings[i]; }
         });
-        listExplanatoryVariables.setPreferredSize(new java.awt.Dimension(70, 80));
         listExplanatoryVariables.addListSelectionListener(new javax.swing.event.ListSelectionListener() {
             public void valueChanged(javax.swing.event.ListSelectionEvent evt) {
                 listExplanatoryVariablesValueChanged(evt);
@@ -809,7 +815,6 @@ public class DialogSpecifyTablesMicro extends DialogBase {
             public int getSize() { return strings.length; }
             public Object getElementAt(int i) { return strings[i]; }
         });
-        listSelectedExplanatoryVariables.setPreferredSize(new java.awt.Dimension(70, 80));
         listSelectedExplanatoryVariables.addListSelectionListener(new javax.swing.event.ListSelectionListener() {
             public void valueChanged(javax.swing.event.ListSelectionEvent evt) {
                 listSelectedExplanatoryVariablesValueChanged(evt);
@@ -834,14 +839,15 @@ public class DialogSpecifyTablesMicro extends DialogBase {
         );
         panelExplanatoryVariablesLayout.setVerticalGroup(
             panelExplanatoryVariablesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(panelExplanatoryVariablesLayout.createSequentialGroup()
-                .addGroup(panelExplanatoryVariablesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(panelExplanatoryVariablesLayout.createSequentialGroup()
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, panelExplanatoryVariablesLayout.createSequentialGroup()
+                .addGroup(panelExplanatoryVariablesLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(scrollPaneExplanatoryVariables, javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(scrollPaneSelectedExplanatoryVariables, javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(javax.swing.GroupLayout.Alignment.LEADING, panelExplanatoryVariablesLayout.createSequentialGroup()
                         .addComponent(buttonExplanatoryAdd)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(buttonExplanatoryDelete))
-                    .addComponent(scrollPaneSelectedExplanatoryVariables)
-                    .addComponent(scrollPaneExplanatoryVariables))
+                        .addComponent(buttonExplanatoryDelete)
+                        .addGap(0, 0, Short.MAX_VALUE)))
                 .addContainerGap())
         );
 
@@ -853,7 +859,6 @@ public class DialogSpecifyTablesMicro extends DialogBase {
             public Object getElementAt(int i) { return strings[i]; }
         });
         listResponseVariables.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-        listResponseVariables.setPreferredSize(new java.awt.Dimension(70, 80));
         listResponseVariables.addListSelectionListener(new javax.swing.event.ListSelectionListener() {
             public void valueChanged(javax.swing.event.ListSelectionEvent evt) {
                 listResponseVariablesValueChanged(evt);
@@ -1481,6 +1486,11 @@ public class DialogSpecifyTablesMicro extends DialogBase {
         );
 
         checkBoxApplyWeights.setText("Apply weights");
+        checkBoxApplyWeights.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                checkBoxApplyWeightsActionPerformed(evt);
+            }
+        });
 
         checkBoxMissingSafe.setText("Missing=safe");
 
@@ -1633,7 +1643,7 @@ public class DialogSpecifyTablesMicro extends DialogBase {
         ));
         scrollPaneTables.setViewportView(tableTables);
 
-        buttonComputeTables.setLabel("Compute tables");
+        buttonComputeTables.setText("Compute tables");
         buttonComputeTables.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 buttonComputeTablesActionPerformed(evt);
@@ -1727,7 +1737,13 @@ public class DialogSpecifyTablesMicro extends DialogBase {
             @Override
             protected Void doInBackground() throws Exception {
                 super.doInBackground();
-                TableService.readMicrodata(getPropertyChangeListener());
+                try{
+                    TableService.readMicrodata(getPropertyChangeListener());
+                }
+                catch (ArgusException ex){
+                    TableService.clearTables();
+                    throw new ArgusException(ex.getMessage());
+                }
                 return null;
             }
 
@@ -1740,7 +1756,7 @@ public class DialogSpecifyTablesMicro extends DialogBase {
                     returnValue = APPROVE_OPTION;
                     setVisible(false);
                 } catch (InterruptedException ex) {
-                    logger.log(Level.SEVERE, null, ex);
+                    LOGGER.log(Level.SEVERE, null, ex);
                 } catch (ExecutionException ex) {
                     JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                 }
@@ -1929,6 +1945,10 @@ public class DialogSpecifyTablesMicro extends DialogBase {
         setVisible(false);
         dispose();
     }//GEN-LAST:event_dialogClosing
+
+    private void checkBoxApplyWeightsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_checkBoxApplyWeightsActionPerformed
+        organiseHoldings();
+    }//GEN-LAST:event_checkBoxApplyWeightsActionPerformed
 
     private void setResponseVariable(Variable variable) {
         responseVariable = variable;

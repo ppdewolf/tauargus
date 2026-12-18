@@ -25,10 +25,13 @@ import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.net.URL;
+import java.io.IOException;
+import java.net.URISyntaxException;
 import java.text.DecimalFormat;
+import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
@@ -40,6 +43,7 @@ import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import javax.swing.table.AbstractTableModel;
@@ -70,7 +74,7 @@ public class PanelTable extends javax.swing.JPanel {
 
     final Map<Integer,javax.swing.JRadioButton> buttonMap;
     
-    private static final Logger logger = Logger.getLogger(PanelTable.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(PanelTable.class.getName());
    
     private JFrame getParentFrame() {
         Container container = this;
@@ -123,7 +127,7 @@ public class PanelTable extends javax.swing.JPanel {
       //show the UWE radio button only if the software is available and Anco option is enabled
       try {
           hs = SystemUtils.getApplicationDirectory(PanelTable.class).getCanonicalPath();
-      } catch (Exception ex) {}
+      } catch (IOException | URISyntaxException ex) {}
       radioButtonUwe.setVisible(TauArgusUtils.ExistFile(hs+"/EXP_ExternalUnpickerOnJJ.exe") && activate);
       radioButtonMarginal.setVisible(activate);
       checkBoxInverseWeight.setVisible(activate);
@@ -160,7 +164,6 @@ public class PanelTable extends javax.swing.JPanel {
     private Color getCKMBackgroundColor(Cell cell, Code code){
         if (tableSet.ckmProtect){
             float maxColor = Math.max(Math.abs(tableSet.minDiff), Math.abs(tableSet.maxDiff));
-            //float maxColor = (float) Math.max(Math.abs(tableSet.minDiff), Math.abs(tableSet.maxDiff));
             float diff = (float) Math.abs(cell.CKMValue - cell.response);
             if (diff >= maxColor) diff = maxColor;
             int R, G, B = 255; // darkest: (85,85,255) brightest: (235,235,255)
@@ -169,9 +172,9 @@ public class PanelTable extends javax.swing.JPanel {
             if (diff > 0){
                 return(new Color(R,G,B));
             }
-            return getBackgroundColor(code); // gray background depending on level in hierarchy
+            return getBackgroundColor(code); // blue background depending on amount of Information Loss
         } else {
-            return getBackgroundColor(code); // gray background depending on level in hierarchy
+            return getBackgroundColor(code); // blue background depending on amount of Information Loss
         }
     }
     
@@ -414,7 +417,8 @@ public class PanelTable extends javax.swing.JPanel {
         buttonMap.put(TableSet.SUP_CKM,radioButtonCellKey);
         
         // disable reordering of columns
-        table.getTableHeader().setReorderingAllowed(false);        
+        table.getTableHeader().setReorderingAllowed(false); 
+        table.requestFocus();
     }
     
     private int indexOfVariable(Variable variable) {
@@ -426,6 +430,10 @@ public class PanelTable extends javax.swing.JPanel {
         return -1;
     }
     
+    public int getTableNumber(){
+        return this.tableSet.index;
+    }
+    
     public void setTable(TableSet tableSet) {
         this.tableSet = tableSet;
         this.tauArgus = Application.getTauArgusDll();
@@ -433,7 +441,7 @@ public class PanelTable extends javax.swing.JPanel {
 
         createCodeList();
         
-        // 2 codes are selected from the row and column variable.
+        // 2 codes are selected for the row and column variable.
         int n = tableSet.expVar.size() - 2;
         if (isSingleColumn){n=0;}
         for (int i = 0; i < n; i++) {
@@ -446,9 +454,6 @@ public class PanelTable extends javax.swing.JPanel {
         }
         
         buttonCost.setVisible(tableSet.costFunc == TableSet.COST_VAR);
-        isAdjusting = true;
-        comboBoxDecimals.setSelectedIndex(tableSet.respVar.nDecimals);
-        isAdjusting = false;
         Variable columnVar = null;
         if (!isSingleColumn) {columnVar = tableSet.expVar.get(1);}
         setRowColumnVariables(tableSet.expVar.get(0), columnVar);
@@ -458,6 +463,10 @@ public class PanelTable extends javax.swing.JPanel {
         else{
             if (tableSet.suppressed==TableSet.SUP_NO) radioButtonHyperCube.setSelected(true);
         }
+        
+        // Should be at the end of this function, otherwise the setSelectedIndex triggers an Action with incorrect settings
+        comboBoxDecimals.setSelectedIndex(Math.min(tableSet.respVar.nDecimals,comboBoxDecimals.getItemCount()-1));
+
         updateSuppressButtons();
     }
     
@@ -507,7 +516,6 @@ public class PanelTable extends javax.swing.JPanel {
             {
                 for (int j=MaxLevelChoice+1;j<=VarDepth;j++)
                 {
-                    //comboBoxNrOfHorLevels.addItem(Integer.toString(j+1));
                     comboBoxNrOfHorLevels.addItem(Integer.toString(j));
                 }
             }
@@ -630,7 +638,7 @@ public class PanelTable extends javax.swing.JPanel {
         String hs = "";
         try {
            hs = SystemUtils.getApplicationDirectory(PanelTable.class).getCanonicalPath();
-        } catch (Exception ex) {}
+        } catch (IOException | URISyntaxException ex) {}
         
         if (Application.isAnco()) {
                 radioButtonUwe.setVisible(TauArgusUtils.ExistFile(hs+"/EXP_ExternalUnpickerOnJJ.exe"));        
@@ -1357,7 +1365,6 @@ public class PanelTable extends javax.swing.JPanel {
 
         labelDecimals.setText("Number of decimals:");
 
-        comboBoxDecimals.setMaximumRowCount(15);
         comboBoxDecimals.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15" }));
         comboBoxDecimals.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -1394,33 +1401,31 @@ public class PanelTable extends javax.swing.JPanel {
             .addGroup(panelBottomButtonsLayout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(panelBottomButtonsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(buttonTableSummary, javax.swing.GroupLayout.DEFAULT_SIZE, 108, Short.MAX_VALUE)
+                    .addComponent(buttonTableSummary, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(buttonSelectView, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(panelBottomButtonsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(panelBottomButtonsLayout.createSequentialGroup()
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(LabelNrOfHorLevels)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(comboBoxNrOfHorLevels, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE))
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, panelBottomButtonsLayout.createSequentialGroup()
-                        .addGap(7, 7, 7)
                         .addComponent(LabelNrOfVertLevels)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(comboBoxNrOfVertLevels, javax.swing.GroupLayout.PREFERRED_SIZE, 31, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED))
+                    .addGroup(panelBottomButtonsLayout.createSequentialGroup()
+                        .addComponent(LabelNrOfHorLevels)
+                        .addGap(9, 9, 9)))
+                .addGroup(panelBottomButtonsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                    .addComponent(comboBoxNrOfHorLevels, 0, 1, Short.MAX_VALUE)
+                    .addComponent(comboBoxNrOfVertLevels, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(12, 12, 12)
                 .addGroup(panelBottomButtonsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(panelBottomButtonsLayout.createSequentialGroup()
                         .addComponent(labelDecimals)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addComponent(comboBoxDecimals, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(panelBottomButtonsLayout.createSequentialGroup()
-                        .addGap(10, 10, 10)
-                        .addComponent(checkBoxThousandSeparator)))
-                .addGap(30, 30, 30)
+                    .addComponent(checkBoxThousandSeparator))
+                .addGap(18, 18, 18)
                 .addGroup(panelBottomButtonsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(checkBoxColoredView)
                     .addComponent(checkBoxOutputView))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap(9, Short.MAX_VALUE))
         );
         panelBottomButtonsLayout.setVerticalGroup(
             panelBottomButtonsLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1552,15 +1557,23 @@ public class PanelTable extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void comboBoxDecimalsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxDecimalsActionPerformed
+        int r = table.getSelectedRow();
+        int c = table.getSelectedColumn();
         updateFormatters();
         ((AbstractTableModel)table.getModel()).fireTableDataChanged();
         adjustColumnWidths();
+        table.changeSelection(r,c,false,false);
+        table.requestFocus();
     }//GEN-LAST:event_comboBoxDecimalsActionPerformed
 
     private void checkBoxThousandSeparatorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_checkBoxThousandSeparatorActionPerformed
+        int r = table.getSelectedRow();
+        int c = table.getSelectedColumn();
         updateFormatters();
         ((AbstractTableModel)table.getModel()).fireTableDataChanged();
         adjustColumnWidths();
+        table.changeSelection(r,c,false,false);
+        table.requestFocus();
     }//GEN-LAST:event_checkBoxThousandSeparatorActionPerformed
 
     private void buttonSetStatusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSetStatusActionPerformed
@@ -1572,7 +1585,11 @@ public class PanelTable extends javax.swing.JPanel {
         
         int r = table.getSelectedRow();
         int c = table.getSelectedColumn();
-        
+        if ((r==-1)&&(c==-1)){
+            JOptionPane.showMessageDialog(this, "Please select cell");
+            return;
+        }
+         
         javax.swing.JButton button = (javax.swing.JButton) evt.getSource();
         CellStatus newStatus = statusMap.get(button);
         if (!tauArgus.SetTableCellStatus(tableSet.index, createDimArray(r, c), newStatus.getValue())) {
@@ -1586,23 +1603,34 @@ public class PanelTable extends javax.swing.JPanel {
     }//GEN-LAST:event_buttonSetStatusActionPerformed
 
     private void buttonNonStructEmptyActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonNonStructEmptyActionPerformed
+        int r = table.getSelectedRow();
+        int c = table.getSelectedColumn();
         tauArgus.SetAllEmptyNonStructural (tableSet.index);
         ((AbstractTableModel)table.getModel()).fireTableDataChanged();
+        table.changeSelection(r,c,false,false);
+        table.requestFocus();
     }//GEN-LAST:event_buttonNonStructEmptyActionPerformed
 
     private void buttonCostActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonCostActionPerformed
         int r = table.getSelectedRow();
         int c = table.getSelectedColumn();
         
+        if ((r==-1)&&(c==-1)){
+            JOptionPane.showMessageDialog(this, "Please select cell");
+            return;
+        }
+        
         Cell cell = tableSet.getCell(createDimArray(r, c));
         while (true) {
             String value = JOptionPane.showInputDialog(this, "Set new cost for (" + doubleFormatter.format(cell.cost) + ")", doubleFormatter.format(cell.cost));
             if (value == null) {
                 // the user canceled the input
+                table.requestFocus();
                 return;
             }
             try {
-                Double newCost = Double.parseDouble(value);
+                //Double newCost = Double.parseDouble(value);
+                Double newCost = doubleFormatter.parse(value).doubleValue();
                 if (newCost > 0) {
                     // the user entered correct input
                     if (!tauArgus.SetTableCellCost(tableSet.index, createDimArray(r, c), newCost)) {
@@ -1612,14 +1640,17 @@ public class PanelTable extends javax.swing.JPanel {
                         cell = getCell(r, c);      
                         panelCellInformation.update(tableSet, cell, integerFormatter, doubleFormatter);
                     }
+                    table.requestFocus();
                     return;
                 } 
             }
-            catch (NumberFormatException ex) {
+            catch (NumberFormatException | ParseException ex) {
                 // incorrect input
+                JOptionPane.showMessageDialog(this, ex.getMessage());
             }
             // incorrect input
             if (JOptionPane.NO_OPTION == JOptionPane.showConfirmDialog(null, "Illegal value for cost function. Try again?", "Question", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE)) {
+                table.requestFocus();
                 break;
             }
         }
@@ -1690,8 +1721,12 @@ public class PanelTable extends javax.swing.JPanel {
     }//GEN-LAST:event_buttonRecodeActionPerformed
 
     private void checkBoxOutputViewActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_checkBoxOutputViewActionPerformed
+        int r = table.getSelectedRow();
+        int c = table.getSelectedColumn();
         ((AbstractTableModel)table.getModel()).fireTableDataChanged();
         adjustColumnWidths();
+        table.changeSelection(r,c,false,false);
+        table.requestFocus();
     }//GEN-LAST:event_checkBoxOutputViewActionPerformed
 
     private void comboBoxNrOfHorLevelsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxNrOfHorLevelsActionPerformed
@@ -1737,15 +1772,19 @@ public class PanelTable extends javax.swing.JPanel {
     }//GEN-LAST:event_buttonTableSummaryActionPerformed
 
     private void buttonPrioryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonPrioryActionPerformed
-       DialogReadApriori dialog = new DialogReadApriori(null, true);
+       DialogReadApriori dialog = new DialogReadApriori(getParentFrame(), true);
        dialog.SetAprioyTable(tableSet.index);
        dialog.ShowDialog();  
       ((AbstractTableModel)table.getModel()).fireTableDataChanged();
     }//GEN-LAST:event_buttonPrioryActionPerformed
 
     private void checkBoxColoredViewActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_checkBoxColoredViewActionPerformed
+        int r = table.getSelectedRow();
+        int c = table.getSelectedColumn();
         ((AbstractTableModel)table.getModel()).fireTableDataChanged();
         adjustColumnWidths();
+        table.changeSelection(r,c,false,false);
+        table.requestFocus();
     }//GEN-LAST:event_checkBoxColoredViewActionPerformed
 
     private void radioButtonCellKeyActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_radioButtonCellKeyActionPerformed
@@ -1775,14 +1814,14 @@ public class PanelTable extends javax.swing.JPanel {
                     adjustColumnWidths();
                     updateSuppressButtons();
                     if ((tableSet.auditExactDisclosure + tableSet.auditPartialDisclosure)>0){
-                        if (JOptionPane.YES_OPTION == JOptionPane.showConfirmDialog(null,"Do you want to see the report?")){
+                        if (JOptionPane.YES_OPTION == JOptionPane.showConfirmDialog(null,"Do you want to see the report?","",JOptionPane.YES_NO_OPTION)){
                             DialogHtmlViewer dialog = new DialogHtmlViewer(new javax.swing.JFrame(), true);
                             dialog.showDialog("Audit result","file:////"+ Application.getTempFile("audit_"+tableSet.index+ ".html"));
                         }
                     }
                 }
                 catch (InterruptedException ex) {
-                    logger.log(Level.SEVERE, null, ex);
+                    LOGGER.log(Level.SEVERE, null, ex);
                 } catch (ExecutionException ex) {
                     JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                 }
@@ -1791,13 +1830,14 @@ public class PanelTable extends javax.swing.JPanel {
         worker.execute();
     }//GEN-LAST:event_buttonAuditActionPerformed
 
-    private void buttonUndoSuppressActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonUndoSuppressActionPerformed
+    private void buttonUndoSuppressActionPerformed(java.awt.event.ActionEvent evt) {
         TableService.undoSuppress(tableSet.index);
+        ((javax.swing.table.AbstractTableModel)table.getModel()).fireTableDataChanged();
         updateSuppressButtons();
         SystemUtils.writeLogbook("Protection for table: " + tableSet.toString() +  " has been removed");
         ((AbstractTableModel)table.getModel()).fireTableDataChanged();
         TableColumnResizer.adjustColumnPreferredWidths(table, true);
-    }//GEN-LAST:event_buttonUndoSuppressActionPerformed
+    }
 
     private void buttonSuppressActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSuppressActionPerformed
         JFrame parentFrame = getParentFrame();
@@ -1863,7 +1903,7 @@ public class PanelTable extends javax.swing.JPanel {
                     @Override
                     protected Integer doInBackground() throws ArgusException, Exception{
                         super.doInBackground();
-                        OptiSuppress.runRounder(tableSet, getPropertyChangeListener());
+                        OptiSuppress.RunRounder(tableSet, getPropertyChangeListener());
                         return null;
                     }
 
@@ -1881,7 +1921,7 @@ public class PanelTable extends javax.swing.JPanel {
                             updateSuppressButtons();
                         }
                         catch (InterruptedException ex) {
-                            logger.log(Level.SEVERE, null, ex);
+                            LOGGER.log(Level.SEVERE, null, ex);
                         } catch (ExecutionException ex) {
                             JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                         }
@@ -1892,7 +1932,13 @@ public class PanelTable extends javax.swing.JPanel {
                 }
                 break;
             case CTA:  //do CTA
-                final int i=JOptionPane.showConfirmDialog(parentFrame, "Do you prefer to use the expert version?", "Select CTA version", JOptionPane.YES_NO_CANCEL_OPTION);
+                //final int i=JOptionPane.showConfirmDialog(parentFrame, "Do you prefer to use the expert version?", "Select CTA version", JOptionPane.YES_NO_CANCEL_OPTION);
+                List<Object> options = new ArrayList<Object>();
+                options.add(UIManager.getString("OptionPane.yesButtonText"));
+                options.add(UIManager.getString("OptionPane.noButtonText"));
+                options.add(UIManager.getString("OptionPane.cancelButtonText"));
+                
+                final int i=JOptionPane.showOptionDialog(parentFrame, "Do you prefer to use the expert version?", "Select CTA version", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE,null,options.toArray(),UIManager.getString("OptionPane.noButtonText"));
                 if ((i == JOptionPane.YES_OPTION)||(i == JOptionPane.NO_OPTION) ){
                     final SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>(){
                         @Override 
@@ -1911,7 +1957,7 @@ public class PanelTable extends javax.swing.JPanel {
                                 adjustColumnWidths();
                                 updateSuppressButtons();
                             } catch (InterruptedException ex) {
-                                logger.log(Level.SEVERE, null, ex);
+                                LOGGER.log(Level.SEVERE, null, ex);
                             } catch (ExecutionException ex) {
                                 JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                             }
@@ -1926,7 +1972,7 @@ public class PanelTable extends javax.swing.JPanel {
                     final SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>(){
                         @Override 
                         protected Void doInBackground() throws ArgusException, Exception{
-                            OptiSuppress.runUWE(tableSet);
+                            OptiSuppress.RunUWE(tableSet);
                             return null;
                         } 
                         @Override 
@@ -1940,7 +1986,7 @@ public class PanelTable extends javax.swing.JPanel {
                                 adjustColumnWidths();
                                 updateSuppressButtons();
                             } catch (InterruptedException ex) {
-                                logger.log(Level.SEVERE, null, ex);
+                                LOGGER.log(Level.SEVERE, null, ex);
                             } catch (ExecutionException ex) {
                                 JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                             }
@@ -1979,7 +2025,7 @@ public class PanelTable extends javax.swing.JPanel {
                                 adjustColumnWidths();
                                 updateSuppressButtons();                                
                             } catch (InterruptedException ex) {
-                                logger.log(Level.SEVERE, null, ex);
+                                LOGGER.log(Level.SEVERE, null, ex);
                             } catch (ExecutionException ex) {
                                 JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                             }
@@ -1995,7 +2041,7 @@ public class PanelTable extends javax.swing.JPanel {
                         @Override
                         protected Integer doInBackground() throws ArgusException, Exception{
                             super.doInBackground();
-                            OptiSuppress.runModular(tableSet, getPropertyChangeListener());
+                            OptiSuppress.RunModular(tableSet, getPropertyChangeListener());
                             return null;
                         }
 
@@ -2013,7 +2059,7 @@ public class PanelTable extends javax.swing.JPanel {
                                 updateSuppressButtons();
                             }
                             catch (InterruptedException ex) {
-                                logger.log(Level.SEVERE, null, ex);
+                                LOGGER.log(Level.SEVERE, null, ex);
                             } catch (ExecutionException ex) {
                                 JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                             }
@@ -2031,7 +2077,7 @@ public class PanelTable extends javax.swing.JPanel {
                         @Override
                         protected Void doInBackground() throws ArgusException, Exception{
                             super.doInBackground();
-                            OptiSuppress.runOptimal(tableSet, getPropertyChangeListener(), checkBoxInverseWeight.isSelected(), false, 1);
+                            OptiSuppress.RunOptimal(tableSet, getPropertyChangeListener(), checkBoxInverseWeight.isSelected(), false, 1);
                             return null;
                         }
 
@@ -2050,7 +2096,7 @@ public class PanelTable extends javax.swing.JPanel {
                                 updateSuppressButtons();
                             }
                             catch (InterruptedException ex) {
-                                logger.log(Level.SEVERE, null, ex);
+                                LOGGER.log(Level.SEVERE, null, ex);
                             } catch (ExecutionException ex) {
                                 JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                             }
@@ -2086,7 +2132,7 @@ public class PanelTable extends javax.swing.JPanel {
                                 adjustColumnWidths();
                                 updateSuppressButtons();
                             } catch (InterruptedException ex) {
-                                logger.log(Level.SEVERE, null, ex);
+                                LOGGER.log(Level.SEVERE, null, ex);
                             } catch (ExecutionException ex) {
                                 JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                             }
@@ -2149,7 +2195,7 @@ public class PanelTable extends javax.swing.JPanel {
                             updateSuppressButtons();
                         } 
                         catch (InterruptedException ex) {
-                            logger.log(Level.SEVERE, null, ex);
+                            LOGGER.log(Level.SEVERE, null, ex);
                         } 
                         catch (ExecutionException ex) {
                             JOptionPane.showMessageDialog(null, ex.getCause().getMessage());

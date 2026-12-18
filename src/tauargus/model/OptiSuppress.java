@@ -26,6 +26,7 @@ package tauargus.model;
  */
 
 import argus.utils.SystemUtils;
+import java.awt.HeadlessException;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -54,6 +55,7 @@ import tauargus.extern.taurounder.RCallback;
 import tauargus.extern.taurounder.RProgressListener;
 import tauargus.extern.taurounder.RounderCtrl;
 import tauargus.gui.DialogStopTime;
+import tauargus.gui.FrameMain;
 import tauargus.service.TableService;
 import tauargus.utils.ExecUtils;
 import tauargus.utils.StrUtils;
@@ -62,19 +64,19 @@ import static tauargus.utils.TauArgusUtils.ShowWarningMessage;
 import tauargus.utils.Tokenizer;
 
 public class OptiSuppress {
-    public static double JJZero, JJZero1, JJZero2, JJFeasTol, JJOptTol, JJMinViola, JJMaxSlack,CTATolerance;
+    public static double JJZero, JJZero1, JJZero2, JJFeasTol, JJOptTol, JJMinViola, JJMaxSlack, CTATolerance;
     public static int JJInfinity, JJMaxColslp, JJMaxRowslp, JJMaxCutsPool, JJMaxCutsIter;
              
-    private static final String solverName[]={"NO","XPRESS", "CPLEX", "SCIP" }; 
-    private static final String dots = "....................";
-    private static final TauArgus tauArgus = Application.getTauArgusDll();    
-    private static final HiTaSCtrl tauHitas = Application.getTauHitasDll();
-    private static final RounderCtrl rounder = Application.getRounder();
+    private static final String[] SOLVERNAME={"NO","XPRESS", "CPLEX", "SCIP" }; 
+    private static final String DOTS = "....................";
+    private static final TauArgus TAUARGUS = Application.getTauArgusDll();    
+    private static final HiTaSCtrl TAUHITAS = Application.getTauHitasDll();
+    private static final RounderCtrl TAUROUNDER = Application.getRounder();
     
     private static int UB, LB, TimeSoFar, nSuppressed;
     private static double DUB, DLB, Diff;
     private static BufferedWriter out;
-    private static final Logger logger = Logger.getLogger(OptiSuppress.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(OptiSuppress.class.getName());
     
     public static void loadJJParamFromRegistry(){
         //Initialize the JJ-parameters first, then get them from the registry.
@@ -94,7 +96,7 @@ public class OptiSuppress {
         JJMaxCutsIter = 50;
         
         CTATolerance  = 0.00001;
-     
+        
         try{
             JJZero = StrUtils.toDouble(SystemUtils.getRegString("solveroptions", "zero", "0.0000001"));
             JJZero1 = StrUtils.toDouble(SystemUtils.getRegString("solveroptions", "zero1", "0.0000001"));
@@ -111,37 +113,36 @@ public class OptiSuppress {
             JJMaxCutsIter = StrUtils.toInteger(SystemUtils.getRegString("solveroptions", "maxcutsiter", "50"));
       
             CTATolerance = StrUtils.toDouble(SystemUtils.getRegString("solveroptions", "ctatolerance", "0.00001"));
-              
-        } catch (ArgusException ex){ }             
+            
+          } catch (ArgusException ex){ }             
     }
     
+    //From hitas header file:      
+    //#define JJZERO          101
+    //#define JJZERO1         102
+    //#define JJZERO2         103
+    //#define JJINF           104
+    //#define JJMAXCOLSLP     105
+    //#define JJMAXROWSLP     106
+    //#define JJMAXCUTSPOOL   107
+    //#define JJMAXCUTSITER   108
+    //#define JJMINVIOLA      109
+    //#define JJMAXSLACK      110
+    //#define JJFEASTOL       111
+    //#define JJOPTTOL        112   
     private static void setJJParamIntauHitas(){
-      tauHitas.SetJJconstantsDbl(101, JJZero);
-      tauHitas.SetJJconstantsDbl(102, JJZero1);
-      tauHitas.SetJJconstantsDbl(103, JJZero2);
-      tauHitas.SetJJconstantsDbl(104, JJInfinity);
-      tauHitas.SetJJconstantsInt(105, JJMaxColslp);
-      tauHitas.SetJJconstantsInt(106, JJMaxRowslp);
-      tauHitas.SetJJconstantsInt(107, JJMaxCutsPool);
-      tauHitas.SetJJconstantsInt(108, JJMaxCutsIter);
-      tauHitas.SetJJconstantsDbl(109, JJMinViola);
-      tauHitas.SetJJconstantsDbl(110, JJMaxSlack);
-      tauHitas.SetJJconstantsDbl(111, JJFeasTol);
-      tauHitas.SetJJconstantsDbl(112, JJOptTol);
-  
-//From hitas header file:      
-//#define JJZERO          101
-//#define JJZERO1         102
-//#define JJZERO2         103
-//#define JJINF           104
-//#define JJMAXCOLSLP     105
-//#define JJMAXROWSLP     106
-//#define JJMAXCUTSPOOL   107
-//#define JJMAXCUTSITER   108
-//#define JJMINVIOLA      109
-//#define JJMAXSLACK      110
-//#define JJFEASTOL       111
-//#define JJOPTTOL        112        
+      TAUHITAS.SetJJconstantsDbl(101, JJZero);
+      TAUHITAS.SetJJconstantsDbl(102, JJZero1);
+      TAUHITAS.SetJJconstantsDbl(103, JJZero2);
+      TAUHITAS.SetJJconstantsDbl(104, JJInfinity);
+      TAUHITAS.SetJJconstantsInt(105, JJMaxColslp);
+      TAUHITAS.SetJJconstantsInt(106, JJMaxRowslp);
+      TAUHITAS.SetJJconstantsInt(107, JJMaxCutsPool);
+      TAUHITAS.SetJJconstantsInt(108, JJMaxCutsIter);
+      TAUHITAS.SetJJconstantsDbl(109, JJMinViola);
+      TAUHITAS.SetJJconstantsDbl(110, JJMaxSlack);
+      TAUHITAS.SetJJconstantsDbl(111, JJFeasTol);
+      TAUHITAS.SetJJconstantsDbl(112, JJOptTol);
     }
     
 /**
@@ -161,7 +162,6 @@ public class OptiSuppress {
         if (tableSet.expVar.get(1).hierarchical != Variable.HIER_NONE  ){
           throw new  ArgusException("The network does not allow a hierarchy in the second dimension");
         }
-        return;
     }
  /**
   * Applies the network solution (by Jordi) 
@@ -177,14 +177,14 @@ public class OptiSuppress {
         Date startDate = new Date();  
         String temp = Application.getTempDir();
         SystemUtils.writeLogbook("Start of Network protecton procedure");   
-        if (!tauArgus.WriteHierarchicalTableInAMPLFormat(Application.getTempFile("NetInH.tmp"), temp, tableSet.index, ms, errorCode)){
+        if (!TAUARGUS.WriteHierarchicalTableInAMPLFormat(Application.getTempFile("NetInH.tmp"), temp, tableSet.index, ms, errorCode)){
             throw new ArgusException("Error preparing intermediate file\n" + 
                                      "for the hierarchical network solution (" + errorCode[0] + ")");
         }
        try {
          hs = SystemUtils.getApplicationDirectory(OptiSuppress.class).getCanonicalPath();
          } 
-       catch (Exception ex) {}
+       catch (IOException | URISyntaxException ex) {JOptionPane.showMessageDialog(null, ex.toString());}
        hs = "\"" + hs + "/main1H2D.exe\"";
        commandline.add(StrUtils.unQuote(hs));
        commandline.add(Application.getTempFile("NetInH.tmp"));
@@ -206,11 +206,11 @@ public class OptiSuppress {
        result = ExecUtils.execCommand(commandline, Application.getTempDir(),false,"Run Network program");
        if (result != 0) { //something wrong
          if ((result >= -6) && (result < 0 )){
-             throw new ArgusException(tauArgus.GetErrorString(4500 - result));
+             throw new ArgusException(TAUARGUS.GetErrorString(4500 - result));
          }
          throw new ArgusException("Error occurred running the 1H2D Network solution (code = " + result + ")");    
        }    
-       if (!tauArgus.SetSecondaryFromHierarchicalAMPL( Application.getTempFile("sec_1H2D.out"), tableSet.index, errorCode)){
+       if (!TAUARGUS.SetSecondaryFromHierarchicalAMPL( Application.getTempFile("sec_1H2D.out"), tableSet.index, errorCode)){
         throw new ArgusException("Error occurred while reading the results of network; code (" + errorCode[0] + ")");     
        }
        tableSet.suppressed =  TableSet.SUP_NETWORK;  
@@ -243,34 +243,32 @@ public class OptiSuppress {
         SystemUtils.writeLogbook("Start of Audit procedure");       
         SaveTable.writeJJ(tableSet, Application.getTempFile("Anneke.JJ"), false, false, 0, false, false);
         //Write Rounding parameter file
-        try {
-        BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("Anneke.txt")));
-        out2.write(Application.getTempFile("Anneke.JJ")); out2.newLine();
-        out2.write ("NoLongerNeeded"); out2.newLine();
-        out2.write (Application.getTempFile("Anneke.Out")); out2.newLine();
-        out2.write (Application.getTempFile("Anneke.txt")); out2.newLine();
-        out2.write ("primsec"); out2.newLine();
-        out2.write ("without"); out2.newLine();
-        out2.write ("2"); out2.newLine();
-        out2.write ("1"); out2.newLine();
-        out2.write ("0"); out2.newLine();
-        out2.write ("0"); out2.newLine();
-        out2.write ("50"); out2.newLine();
-        out2.write ("50"); out2.newLine();
-        out2.write ("0"); out2.newLine();
-        out2.write ("5"); out2.newLine();
-        if  (Application.solverSelected == Application.SOLVER_NO) {out2.write ("GLPK");}
-        if  (Application.solverSelected == Application.SOLVER_CPLEX) {out2.write ("cplex");}
-        if  (Application.solverSelected == Application.SOLVER_XPRESS) {out2.write ("xpress");}
-        if  (Application.solverSelected == Application.SOLVER_SOPLEX) {out2.write ("GLPK");}
-        out2.newLine();
-        
-        if  (Application.solverSelected == Application.SOLVER_CPLEX) {
-            out2.write (TauArgusUtils.GetCplexLicenceFile());}
-        else{out2.write ("NoLicenceSpecified");}
-        out2.newLine();
-        out2.close();
-        }        
+        try (BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("Anneke.txt")))) {
+            out2.write(Application.getTempFile("Anneke.JJ")); out2.newLine();
+            out2.write ("NoLongerNeeded"); out2.newLine();
+            out2.write (Application.getTempFile("Anneke.Out")); out2.newLine();
+            out2.write (Application.getTempFile("Anneke.txt")); out2.newLine();
+            out2.write ("primsec"); out2.newLine();
+            out2.write ("without"); out2.newLine();
+            out2.write ("2"); out2.newLine();
+            out2.write ("1"); out2.newLine();
+            out2.write ("0"); out2.newLine();
+            out2.write ("0"); out2.newLine();
+            out2.write ("50"); out2.newLine();
+            out2.write ("50"); out2.newLine();
+            out2.write ("0"); out2.newLine();
+            out2.write ("5"); out2.newLine();
+            if  (Application.solverSelected == Application.SOLVER_NO) {out2.write ("GLPK");}
+            if  (Application.solverSelected == Application.SOLVER_CPLEX) {out2.write ("cplex");}
+            if  (Application.solverSelected == Application.SOLVER_XPRESS) {out2.write ("xpress");}
+            if  (Application.solverSelected == Application.SOLVER_SOPLEX) {out2.write ("GLPK");}
+            out2.newLine();
+                
+            if  (Application.solverSelected == Application.SOLVER_CPLEX) {
+                out2.write (TauArgusUtils.GetCplexLicenceFile());}
+            else{out2.write ("NoLicenceSpecified");}
+            out2.newLine();
+        }
         catch (IOException ex){
           throw new ArgusException("A problem was encountered when writing the parameter file for audit");} 
         
@@ -312,7 +310,7 @@ public class OptiSuppress {
                 lpl = Double.parseDouble(tokenizer.nextField(";"));
                 upl = Double.parseDouble(tokenizer.nextField(";"));
                 cVal = Double.parseDouble(tokenizer.nextField(";"));
-                oke = tauArgus.SetRealizedLowerAndUpper(tabNo, cn, upl, lpl);
+                oke = TAUARGUS.SetRealizedLowerAndUpper(tabNo, cn, upl, lpl);
                 if(!oke){throw new ArgusException("An error has occurred when reading the audit results for cell: "+cn);}
                 if (tokenizer.getLine().equals("u;1")){
                     lineNumber++;
@@ -361,7 +359,7 @@ public class OptiSuppress {
     public static void RunCTA (TableSet tableSet, boolean doExpert)throws ArgusException, FileNotFoundException, IOException{
         String command = "", tolStr, solFile = "", solver = "", hs = ""; double eps;
         ArrayList<String> commandline = new ArrayList<>();
-        boolean oke; int result, tabNo, i;
+        int result, tabNo, i;
         int cn; double orgVal, ctaVal;
         int[] nSec; nSec = new int[1];
         String[] solverNames = {"cplex", "xpress", "glpk", "cbc", "sym"};
@@ -419,13 +417,14 @@ public class OptiSuppress {
                 case Application.SOLVER_NO: throw new ArgusException("No solver has been selected so CTA cannot be applied");            
             }
         }
-        BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("CTA.bat")));
-        out2.write(command); out2.newLine();
-        out2.write ("pause"); out2.newLine();
-        out2.close();
+        try (BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("CTA.bat")))) {
+            out2.write(command); out2.newLine();
+            out2.write ("pause"); out2.newLine();
+        }
+        catch (Exception ex){JOptionPane.showMessageDialog(null, ex.toString());}
         
         solFile = Application.getTempDir() + "/CTA_" + solver + ".sol";        
-        oke = TauArgusUtils.DeleteFile(solFile);
+        TauArgusUtils.DeleteFile(solFile);
         
         // In expert mode, no additional progress window needed, i.e. silent = true = doExpert
         result = ExecUtils.execCommand(commandline, Application.getTempDir(),doExpert,"Run CTA program");
@@ -454,27 +453,42 @@ public class OptiSuppress {
             tableSet.suppressINFO = "Standard CTA solution has been applied<br>" +
                                     "Solver used : " + solver + "<br>" + hs;
         }
-        if (doExpert)
-        if (TauArgusUtils.FileLength(solFile)==0){ throw new ArgusException("Solution file of CTA-program is empty");}
+        if (doExpert){ // try to find a solutions file;  we take the first non-empty one
+            solFile = ""; long lastTime, lt;
+            lastTime = 0;
+            for(i=0;i<solverNames.length;i++){
+                hs = Application.getTempFile("CTA_"+solverNames[i]+".sol");  
+                if (TauArgusUtils.ExistFile(hs)){
+                    hs = Application.getTempFile("CTA_"+solverNames[i]+".sol"); 
+                    if (TauArgusUtils.FileLength(hs)>0) {
+                        lt = TauArgusUtils.FileLastModified(hs);
+                        if (lt > lastTime){
+                            lastTime = lt;  
+                            solFile = hs;   
+                            solver = solverNames[i];
+                        }
+                    }
+                }  
+            }
+            if (TauArgusUtils.FileLength(solFile)==0){ throw new ArgusException("Solution file of CTA-program is empty");}
+            tableSet.suppressINFO = "Expert CTA solution has been applied<br>Solver used : " + solver+ "<br>";
+        }
         
         //Read rthe results back
         nSec[0]=0;
 
-        BufferedReader reader = null;       
-        try{ 
-            reader = new BufferedReader(new FileReader(solFile)); 
+        try(BufferedReader reader = new BufferedReader(new FileReader(solFile))) { 
             Tokenizer tokenizer = new Tokenizer(reader);
             while ((tokenizer.nextLine()) != null) {
                 cn = Integer.parseInt(tokenizer.nextToken());
                 orgVal = Double.parseDouble(tokenizer.nextToken());
                 ctaVal = Double.parseDouble(tokenizer.nextToken());
                 if (Math.abs(orgVal-ctaVal) < eps){ctaVal = orgVal;}
-                tauArgus.SetCTAValues(tabNo, cn, orgVal, ctaVal, nSec);
+                TAUARGUS.SetCTAValues(tabNo, cn, orgVal, ctaVal, nSec);
             }
             tokenizer.close();
         }
         catch(FileNotFoundException | NumberFormatException ex){JOptionPane.showMessageDialog(null, ex.toString());}
-        finally {if (reader != null) reader.close();}
          
         Date endDate = new Date();
         long diff = endDate.getTime()-startDate.getTime();
@@ -516,7 +530,7 @@ public class OptiSuppress {
                 kop = hs.substring(0, 11);
                 out2.write(kop.substring(0, 6) + "    0 " + hs.substring(12)); out2.newLine();
                 out2.write(kop.substring(0, 6) + "    1 " + hs.substring(12)); out2.newLine();
-                out2.write(kop.substring(0, 6) + "    2 " + zeroline.format("%" + aant + "s",zeroline)); out2.newLine();
+                out2.write(kop.substring(0, 6) + "    2 " + String.format("%" + aant + "s",zeroline)); out2.newLine();
                 try {
                     hs = in.readLine();
                 } catch (IOException ex){
@@ -538,7 +552,7 @@ public class OptiSuppress {
             out2.write (Application.getTempFile("hitassec.txt")); out2.newLine();
             out2.close();
         }
-        catch (Exception ex){}
+        catch (IOException ex){}
     }
     
     /**
@@ -556,9 +570,10 @@ public class OptiSuppress {
      * After removing some files in TEMP AHitas will protect the table.\n
      * ReadSecondaries will finally give the results back to the engine.
      * 
-     * @param tableSet
      * @param VarNo
+     * @param expVarNo
      * @param propertyChangeListener
+     * @param tableSet
      * @return
      * @throws ArgusException
      * @throws FileNotFoundException
@@ -568,7 +583,7 @@ public class OptiSuppress {
     public static boolean rewriteHitasv(int expVarNo, int VarNo ) throws ArgusException {
         int i, n, l; 
         String hs;
-        char dot = dots.charAt(0);
+        char dot = DOTS.charAt(0);
         hs = "hitasv" + Integer.toString(VarNo+1);
         File fileKlad = new File(Application.getTempFile(hs+".kld"));
         File fileHitasVtxt = new File(Application.getTempFile(hs+".txt"));
@@ -585,7 +600,7 @@ public class OptiSuppress {
                 while ( (i<l) && (hs.charAt(i) == dot)) {i++;}
                 hs = hs.substring(i);
                 hs = hs.replace (".", "_");
-                hs = dots.substring(0, i) + hs;
+                hs = DOTS.substring(0, i) + hs;
                 out2.write(hs);
                 out2.newLine();
             }
@@ -600,10 +615,11 @@ public class OptiSuppress {
         return true;
     }
     
-    public static boolean runModular(TableSet tableSet, final PropertyChangeListener propertyChangeListener) throws ArgusException, FileNotFoundException, IOException{
+    public static boolean RunModular(TableSet tableSet, final PropertyChangeListener propertyChangeListener) throws ArgusException, FileNotFoundException, IOException{
+    
         boolean Oke; 
         int i, returnValue; 
-        String hs; 
+        String hs, fs1, fs2; 
         Variable variable; 
         BufferedWriter tmpOut ;
         final PropertyChangeSupport pcs = new PropertyChangeSupport(TableService.class);
@@ -618,7 +634,7 @@ public class OptiSuppress {
                 pcs.firePropertyChange("progressDetail", null, percentage);
             }
         };
-        tauHitas.SetProgressListener(progressListener);
+        TAUHITAS.SetProgressListener(progressListener);
         pcs.firePropertyChange("activityMain", null, "Groups");
         pcs.firePropertyChange("progressMain", null, 0);
         pcs.firePropertyChange("activityDetail", null, "Tables");
@@ -658,7 +674,7 @@ public class OptiSuppress {
             
             if (tableSet.additivity == TableSet.ADDITIVITY_NOT_REQUIRED){
                 hs = "The table might be not additive.\n" + 
-                     "Running Modular successfully Is not guaranteed.\n";
+                     "Running Modular successfully is not guaranteed.\n";
                 int warningResult = ShowWarningMessage(hs);
                 if (warningResult == 0 ) {
                     throw new ArgusException(hs); //overlapString);
@@ -667,10 +683,10 @@ public class OptiSuppress {
         }
 
     
-        Oke = tauArgus.PrepareHITAS(tableSet.index, Application.getTempFile("NPF.txt"), Application.getTempFile("NFS.txt"), Application.getTempDir()+"/");
+        Oke = TAUARGUS.PrepareHITAS(tableSet.index, Application.getTempFile("NPF.txt"), Application.getTempFile("NFS.txt"), Application.getTempDir()+"/");
         if (!Oke){throw new ArgusException("An unknown error occurred when preparing the files for Modular");} 
         // TestHitasFiles; check for a bogus at the top level
-        // rewrite hitasv?.txt here again without dots in the codes
+        // rewrite hitasv?.txt here again without DOTS in the codes
         // Note that this procedure will faill if the code starts with a dot!!!!
         // Ideally this is coorrected in the TauArgus dll itself
         for(i=0;i<tableSet.expVar.size();i++){
@@ -679,15 +695,24 @@ public class OptiSuppress {
         int n= tableSet.respVar.nDecimals;
         try{
             tmpOut = new BufferedWriter(new FileWriter(Application.getTempFile("NPF.txt"), true));
-      
-            tmpOut.write("DECIMALS=" + n);       tmpOut.newLine();
+            tmpOut.write("[Frequency rule]"); tmpOut.newLine();
+            tmpOut.write("MINCOUNT="+tableSet.minFreq[0]); tmpOut.newLine();tmpOut.newLine();
+            
+            tmpOut.write("[Safety ranges]"); tmpOut.newLine();
+            tmpOut.write("LOWERMARG="+ String.valueOf(tableSet.GetLowerMarg())); tmpOut.newLine();
+            tmpOut.write("UPPERMARG="+ String.valueOf(tableSet.GetUpperMarg())); tmpOut.newLine(); tmpOut.newLine();
+            
+            tmpOut.write("[Misc]"); tmpOut.newLine();
+            tmpOut.write("DECIMALS=" + n); tmpOut.newLine();
             // TODO vogelen voor PQ regel
-            tmpOut.write ("MAXWEIGHT="+ tableSet.maxScaleCost); tmpOut.newLine(); tmpOut.newLine();
+            tmpOut.write ("MAXWEIGHT="+ tableSet.maxScaleCost); tmpOut.newLine();
             tmpOut.write ("MINTABVAL="+ tableSet.minTabVal); tmpOut.newLine();
             tmpOut.write ("MAXTABVAL="+ tableSet.maxTabVal); tmpOut.newLine(); tmpOut.newLine();
+            
+            tmpOut.write("[Costs]"); tmpOut.newLine();
             if (tableSet.costFunc == TableSet.COST_DIST){
                 tmpOut.write("[Distance cost function]"); tmpOut.newLine();
-                tmpOut.write("DISTANCE = 1"); tmpOut.newLine();
+                tmpOut.write("DISTANCE=1"); tmpOut.newLine();
                 for(i=0;i<tableSet.expVar.size();i++){
                     variable = tableSet.expVar.get(i);
                     hs = "D" + Integer.toString(i+1).trim() + " =";
@@ -698,18 +723,38 @@ public class OptiSuppress {
                         }  
                     }
                     else {
-                        tmpOut.write(" 1 1 1 1 1");
+                        for (int j=0;j<Variable.MAX_NUMBER_OF_DIST;j++){
+                            tmpOut.write(" 1"); // Equal cost 1 for up to distance MAX_NUMBER_OF_DIST
+                        }
                     }
                     tmpOut.newLine();
                 }
-            }        
+            }  
+            else{
+                tmpOut.write("DISTANCE=0"); tmpOut.newLine();
+            }
             tmpOut.close();
         }
         catch (IOException ex){
             throw new ArgusException("A problem was encountered when writing the file NPF");
         }  
         if (tableSet.expVar.size() == 1){}
-//TODO Dummy variable toevoegen voor HITAS  (SjoemelBestandenVoorHitas1)          
+//TODO Dummy variable toevoegen voor HITAS  (SjoemelBestandenVoorHitas1) 
+// Easter egg for Sarah  
+            if ( !Application.isBatch() && Application.isAnco() ){ 
+             fs1 = "";   
+             try{fs1 = SystemUtils.getApplicationDirectory(FrameMain.class).getCanonicalPath();}
+             catch (IOException | URISyntaxException ex){JOptionPane.showMessageDialog(null, ex.toString());}
+             fs1 = fs1 +"\\SarahStop.txt";  
+             fs2 = SystemUtils.getRegString("general", "datadir", "");
+             fs2 = TauArgusUtils.getFilePath(fs2);
+             fs2 = fs2 + "\\SarahStop.txt"; 
+             if ( TauArgusUtils.ExistFile(fs1) ||
+                  TauArgusUtils.ExistFile(fs2) ) {
+                TauArgusUtils.ShowInfoMessage("Sarah, you can modify the input files");
+             }
+            }  
+               
             ControleerHITAStabtxt(tableSet); 
             if (tableSet.expVar.size() == 1) {verdubbelHitasTxt();}
        
@@ -734,19 +779,24 @@ public class OptiSuppress {
         
         tableSet.maxHitasTime = Application.generalMaxHitasTime;
  
-        tauHitas.SetDebugMode(Application.SaveDebugHiTaS);
+        TAUHITAS.SetDebugMode(Application.SaveDebugHiTaS);
    
         loadJJParamFromRegistry();
         setJJParamIntauHitas();
-      
-        returnValue = tauHitas.AHiTaS(Application.getTempFile("NPF.txt"), Application.getTempFile("NFS.txt"), tableSet.maxHitasTime, 
-                                        hs, Application.getTempDir()+"/", solverName[Application.solverSelected], 
+        
+        returnValue = TAUHITAS.AHiTaS(Application.getTempFile("NPF.txt"), Application.getTempFile("NFS.txt"), tableSet.maxHitasTime, 
+                                        hs, Application.getTempDir()+"/", SOLVERNAME[Application.solverSelected], 
                                         tableSet.singletonSingletonCheck, tableSet.singletonMultipleCheck, tableSet.minFreqCheck);
         if (returnValue > 0) {        
-            hs = tauHitas.GetErrorString(returnValue);
+            hs = TAUHITAS.GetErrorString(returnValue);
             //XPRESS or CPLEX or SCIP
             //if (returnValue != 0) {throw new ArgusException ("Error in modular suppression procedure\n" + hs);}
-            throw new ArgusException ("Error in modular suppression procedure\n" + hs);
+            if (Application.batchType() != Application.BATCH_COMMANDLINE)
+                throw new ArgusException ("Error in modular suppression procedure\n" + hs);
+            else{ // if called from commandline with batch-file, terminate
+                System.out.println("Error in modular suppression procedure\n" + hs);
+                System.exit(returnValue);
+            }
         }
         ReadSecondaries(tableSet);
         tableSet.suppressINFO = ReadHitasINFO("hitas.log");
@@ -757,7 +807,7 @@ public class OptiSuppress {
         tableSet.processingTime = (int) diff;
         SystemUtils.writeLogbook("End of modular protection. Time used "+ diff+ " seconds\n" + 
                                  "Number of suppressions: " +tableSet.nSecond); 
-        tauHitas.SetProgressListener(null);
+        TAUHITAS.SetProgressListener(null);
         pcs.removePropertyChangeListener(propertyChangeListener);
         return true;
     }
@@ -775,28 +825,28 @@ public class OptiSuppress {
             while  (hs.endsWith("<br>")) {hs = hs.substring(0, hs.length()-4);}
             return hs;
         }
-        catch (IOException ex){return "";}
+        catch (IOException ex){return "Error reading HiTaS.log";}
     }
 
     private static void ReadSecondaries(TableSet tableSet) throws ArgusException{
         int[] nSecondaries = new int[1]; 
-        boolean oke;
         File fileSecondaries = new File(Application.getTempFile("hitassec.txt"));
         if (! fileSecondaries.exists() ) {throw new ArgusException("Error in modular;\nNo outputfile found");}
-        oke = tauArgus.SetSecondaryHITAS(tableSet.index , nSecondaries);
+        TAUARGUS.SetSecondaryHITAS(tableSet.index , nSecondaries);
         tableSet.nSecond = nSecondaries[0];
         tableSet.suppressed = TableSet.SUP_HITAS;
         tableSet.solverUsed = Application.solverSelected;
     }
     
     private static void ControleerHITAStabtxt(TableSet tableSet){
-        String regelOut,token, status, freq; 
+        String regelOut, token, status, freq; 
         int  i;
         Double respVal, lpl, epsilon, x;
-        int[] GTIndex = new int[tableSet.expVar.size()];
-        for (i=0;i<tableSet.expVar.size();i++){
-            GTIndex[i] = 0;
-        }
+        // GTIndex is never used???
+        //int[] GTIndex = new int[tableSet.expVar.size()];
+        //for (i=0;i<tableSet.expVar.size();i++){
+        //    GTIndex[i] = 0;
+        //}
     
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setDecimalSeparator('.');
@@ -821,54 +871,49 @@ public class OptiSuppress {
         normalPrecision.setGroupingUsed(false);
     
         epsilon = 1.0 / ( 10^(i+1));
-        try{
-            BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("Hitastab.txt")));
-  
+
+        try(BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("Hitastab.txt")))) {
             Tokenizer tokenizer;
             tokenizer = null;
             try{
                 tokenizer = new Tokenizer(new BufferedReader(new FileReader(Application.getTempFile("Hitastab.kld"))));
-            } catch (Exception ex) {}
-    
-            // Get number of characters of largest value, not necessary the total general
-            // This value is only used to write HitasTab a bit more readable   
+            } catch (FileNotFoundException ex) {JOptionPane.showMessageDialog(null, ex.toString());}
             double x1, x2;
             x1 = Math.abs(tableSet.maxTabVal);
             x2 = Math.abs(tableSet.minTabVal);
             x1 = Math.max(x1,x2);
             int aant = (int) Math.ceil((Math.log(x1)/Math.log(10)));
-            if (x2<0) 
+            if (x2<0)
                 aant = aant + 1;
             if (tableSet.respVar.nDecimals > 0)
                 aant = aant + tableSet.respVar.nDecimals + 1;
-        
             while (tokenizer.nextLine() != null) {
                 regelOut = "";
                 for (i=0;i<tableSet.expVar.size();i++){
                     token = tokenizer.nextToken();
-                    regelOut = regelOut +token.format("%6s", token);
+                    regelOut = regelOut +String.format("%6s", token);
                 }
                 if (tableSet.expVar.size()==1){regelOut=regelOut+regelOut;}
                 regelOut=regelOut.substring(1);
                 token = tokenizer.nextToken();  //Value
-                respVal = Double.parseDouble(token);
-                regelOut = regelOut + " " + token.format("%" + aant + "s", token);
+                respVal = Double.valueOf(token);
+                regelOut = regelOut + " " + String.format("%" + aant + "s", token);
                 status = tokenizer.nextToken();  //Status
                 freq = tokenizer.nextToken();
                 if ( (respVal == 0) && status.equals("z") ){
                     if ( Application.isProtectCoverTable()){
                         if (tokenizer.getLine().equals("0")) {regelOut = regelOut + " n ";}
-                        else {regelOut = regelOut + " z ";}              
-                    } 
+                        else {regelOut = regelOut + " z ";}
+                    }
                     else {regelOut = regelOut + " z ";}
-                    regelOut = regelOut + freq + " "+ tokenizer.getLine(); 
+                    regelOut = regelOut + freq + " "+ tokenizer.getLine();
                     tokenizer.clearLine();
                 }
                 else{
                     regelOut = regelOut + " "+ status;
                     if (status.equals("u")){ //check LPL UPL
                         token = freq;
-                        lpl = Double.parseDouble(token);
+                        lpl = Double.valueOf(token);
                         x = respVal - tableSet.minTabVal;
                         if (x < 0 ) {x = 0.0;} // should not occur
                         if (lpl + epsilon > x) {lpl = x - epsilon;}
@@ -885,13 +930,12 @@ public class OptiSuppress {
                 out2.write (regelOut);
                 out2.newLine();
             }
-            tokenizer.close();
-            out2.close();
+            tokenizer.close();        
         }
-        catch (Exception ex){}
+        catch (HeadlessException | IOException | NumberFormatException ex){JOptionPane.showMessageDialog(null, ex.toString());}
     }
     
-    public static void runUWE(TableSet tableSet)throws ArgusException, IOException{
+    public static void RunUWE(TableSet tableSet)throws ArgusException, IOException{
         String hs;
         int[] nSec = new int[1];
         ArrayList<String> commandline = new ArrayList<>();
@@ -903,7 +947,7 @@ public class OptiSuppress {
         try{
             hs = SystemUtils.getApplicationDirectory(OptiSuppress.class).getCanonicalPath();
         }
-        catch (Exception ex){
+        catch (IOException | URISyntaxException ex){
             throw new ArgusException("Exception thrown: "+ex.getMessage());
         }
         hs = hs + "/EXP_ExternalUnpickerOnJJ.exe";
@@ -922,7 +966,7 @@ public class OptiSuppress {
         commandline.clear();
         try{
             hs = SystemUtils.getApplicationDirectory(OptiSuppress.class).getCanonicalPath();
-        } catch (Exception ex){
+        } catch (IOException | URISyntaxException ex){
             throw new ArgusException("Exception thrown: "+ex.getMessage());
         }    
         hs = hs + "/COIN_LargeTables.exe";
@@ -941,18 +985,22 @@ public class OptiSuppress {
             throw new ArgusException("The second step of UWE did not produce a file with secondaries.\n"+
                                      "File: "+Application.getTempFile("s.txt")+" could not be found");
         }
+        BufferedWriter  out2;
         //modify the output for reading the secondaries
-        BufferedReader  in = new BufferedReader(new FileReader(Application.getTempFile("s.txt"))); 
-        BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("s1.txt")));
-        out2.write("fop"); out2.newLine();
-        out2.write("fop"); out2.newLine();
-        while ( (hs = in.readLine()) != null){
-            hs = hs + " m";
-            out2.write(hs); out2.newLine();
+        try (BufferedReader in = new BufferedReader(new FileReader(Application.getTempFile("s.txt")))) {
+            out2 = new BufferedWriter(new FileWriter(Application.getTempFile("s1.txt")));
+            out2.write("fop");
+            out2.newLine();
+            out2.write("fop");
+            out2.newLine();
+            while ( (hs = in.readLine()) != null){
+                hs = hs + " m";
+                out2.write(hs); out2.newLine();
+            }
         }
-        in.close(); out2.close();
+        out2.close();
       
-        result = tauArgus.SetSecondaryJJFORMAT(tableSet.index, Application.getTempFile("s1.txt"), false, nSec);
+        TAUARGUS.SetSecondaryJJFORMAT(tableSet.index, Application.getTempFile("s1.txt"), false, nSec);
 
         tableSet.nSecond = nSec[0];
         Date endDate = new Date();
@@ -966,11 +1014,11 @@ public class OptiSuppress {
   
     /**
     * Calls the JJ-Rounder for the tableSet.\n
-    * First writes a JJ file, using SaveTable.writeJJ\n
-    * Checks a bit the JJ file and optionally replaces the weight/cost to unity, using correctRoundJJ\n
-    * If required it will partitionate the JJ-file in smaller pieces using splitJJ,  
-    * using the first spanning variable as the blocking variable.\n
-    * Then the JJ rounder is called and the result is given back to the engine.
+ First writes a JJ file, using SaveTable.writeJJ\n
+ Checks a bit the JJ file and optionally replaces the weight/cost to unity, using correctRoundJJ\n
+ If required it will partitionate the JJ-file in smaller pieces using splitJJ,  
+ using the first spanning variable as the blocking variable.\n
+ Then the JJ TAUROUNDER is called and the result is given back to the engine.
     * 
     * @param tableSet
     * @param propertyChangeListener
@@ -978,7 +1026,7 @@ public class OptiSuppress {
     * @throws IOException 
     */
     
-    public static void runRounder(TableSet tableSet, final PropertyChangeListener propertyChangeListener) throws ArgusException, IOException{
+    public static void RunRounder(TableSet tableSet, final PropertyChangeListener propertyChangeListener) throws ArgusException, IOException{
         DialogStopTime rdialog = new DialogStopTime(null,true);
         RCallback jRCallback = new RCallback(){
             @Override
@@ -1001,6 +1049,8 @@ public class OptiSuppress {
         double[] maxJump = new double[1]; 
         int[] numberJump = new int[1]; 
         int[] errorCode = new int[1]; 
+        /*int[] solutionType = new int[1];*/
+        /*int stopRule;*/
         double[] usedTime = new double[1];
         
         final PropertyChangeSupport pcs = new PropertyChangeSupport(TableService.class);
@@ -1025,8 +1075,8 @@ public class OptiSuppress {
                 pcs.firePropertyChange("closed", null, val);
             }            
         };
-        rounder.SetProgressListener(progressListener);
-        rounder.SetCallback(jRCallback);
+        TAUROUNDER.SetProgressListener(progressListener);
+        TAUROUNDER.SetCallback(jRCallback);
         
         //TODO test on MaxTableValue
         Date startDate = new Date();
@@ -1054,16 +1104,16 @@ public class OptiSuppress {
              #define JJINF           102
              #define JJMINVIOLA      103
              #define JJMAXSLACK      104
-             #define JJMAXTIME	105
+             #define JJMAXTIME       105
             */
             double jjRoundZero = SystemUtils.getRegDouble("optimal", "jjRoundZero", 0.0000001);
-            rounder.SetDoubleConstant(101, jjRoundZero);
+            TAUROUNDER.SetDoubleConstant(101, jjRoundZero);
             double jjRoundInf = SystemUtils.getRegDouble("optimal", "jjRoundInf", 21400000000000.0);
-            rounder.SetDoubleConstant(102, jjRoundInf);
+            TAUROUNDER.SetDoubleConstant(102, jjRoundInf);
             double jjRoundMinViola = SystemUtils.getRegDouble("optimal", "jjRoundMinViola", 0.0001);
-            rounder.SetDoubleConstant(103, jjRoundMinViola);
+            TAUROUNDER.SetDoubleConstant(103, jjRoundMinViola);
             double jjRoundMaxSlack = SystemUtils.getRegDouble("optimal", "jjRoundMaxSlack", 0.01);
-            rounder.SetDoubleConstant(104, jjRoundMaxSlack);               
+            TAUROUNDER.SetDoubleConstant(104, jjRoundMaxSlack);               
 
             double X = tableSet.roundBase;
             solutionString = "";
@@ -1097,18 +1147,20 @@ public class OptiSuppress {
                     TauArgusUtils.DeleteFile(Application.getTempFile("JJ"+xs+".OUT.RAPID"));
                     TauArgusUtils.DeleteFile(Application.getTempFile("JJRound"+xs+".OUT"));
                     TauArgusUtils.DeleteFile(Application.getTempFile("JJStat"+xs+".OUT"));
-                    result = rounder.DoRound(Solvername, Application.getTempFile("JJ"+xs+".IN"), X, upperBound, lowerBound, 0,  
+                    result = TAUROUNDER.DoRound(Solvername, Application.getTempFile("JJ"+xs+".IN"), X, upperBound, lowerBound, 0,  
+                                              /*stopRule,*/
                                               Application.getTempFile("JJ"+xs+".OUT"), 
                                               Application.getTempFile("JJstat"+xs+".OUT"),
                                               LicenceFile, 
                                               Application.getTempFile("JJRound"+xs+".log"),
                                               maxRoundTime, 0,
                                               Application.getTempDir()+"/",
-                                               maxJump, numberJump , usedTime, errorCode); //, activityListener );
+                                              maxJump, numberJump , usedTime, /*solutionType,*/
+                                              errorCode); //, activityListener );
                     // Only Optimal is implemented currently, so set manually solutionType = 0;
                     solutionType = 0; 
-                    //if (solutionType > 2) {throw new ArgusException("Rounding error code = "+tauArgus.GetErrorString(errorCode[0]) + "\noccured in subtable "+j);}             
-                    if (result > 0) {throw new ArgusException("Rounding error code = "+tauArgus.GetErrorString(errorCode[0]) + "\noccured in subtable "+j);}
+                    //if (solutionType > 2) {throw new ArgusException("Rounding error code = "+TAUARGUS.GetErrorString(errorCode[0]) + "\noccured in subtable "+j);}             
+                    if (result > 0) {throw new ArgusException("Rounding error code = "+TAUARGUS.GetErrorString(errorCode[0]) + "\noccured in subtable "+j);}
                     tableSet.roundMaxJump = Math.max(tableSet.roundMaxJump, maxJump[0]);
                     tableSet.roundJumps = Math.max(tableSet.roundJumps,numberJump[0]);
                     if (maxJump[0] > tableSet.roundMaxJump){tableSet.roundMaxJump = maxJump[0];}
@@ -1140,7 +1192,7 @@ public class OptiSuppress {
                 joinRounded(tableSet,nPart);
             }
             else{ // round as a single table
-                result = rounder.DoRound(Solvername, Application.getTempFile("JJ.IN"), X, upperBound, lowerBound, 0,  
+                result = TAUROUNDER.DoRound(Solvername, Application.getTempFile("JJ.IN"), X, upperBound, lowerBound, 0,  
                                           Application.getTempFile("JJ.OUT"), 
                                           Application.getTempFile("JJstat.OUT"),
                                           LicenceFile,
@@ -1157,8 +1209,8 @@ public class OptiSuppress {
                         TauArgusUtils.renameFile(Application.getTempFile("JJRound.OUT.RAPID"),Application.getTempFile("JJRound.OUT"));
                     }
                 }                
-                //if (solutionType>2) {throw new ArgusException("Rounding error: "+tauArgus.GetErrorString(errorCode[0]));}  
-                if (result > 0) {throw new ArgusException("Rounding error: "+tauArgus.GetErrorString(errorCode[0]));}  
+                //if (solutionType>2) {throw new ArgusException("Rounding error: "+TAUARGUS.GetErrorString(errorCode[0]));}  
+                if (result > 0) {throw new ArgusException("Rounding error: "+TAUARGUS.GetErrorString(errorCode[0]));}  
                 tableSet.roundMaxJump = maxJump[0];
                 tableSet.roundJumps = numberJump[0];
                 tableSet.roundSolType[solutionType]++;             
@@ -1168,26 +1220,28 @@ public class OptiSuppress {
                 if(solutionType ==2){solutionString=solutionString+"Rapid";}
                 solutionString=solutionString+"</b>" + 
                      "; LowerBound:" + StrUtils.formatDouble(lowerBound[0], tableSet.respVar.nDecimals) +
-                     ", UpperBound: "+ StrUtils.formatDouble(lowerBound[0], tableSet.respVar.nDecimals) + "<br>";
+                     ", UpperBound: "+ StrUtils.formatDouble(upperBound[0], tableSet.respVar.nDecimals) + "<br>";
             }
             Date endDate = new Date();
             long diff = endDate.getTime()-startDate.getTime();
             diff = diff / 1000;
             tableSet.processingTime = (int)diff;  
 
-            tauArgus.SetRoundedResponse(Application.getTempFile("JJ.OUT"), tableSet.index);
+            TAUARGUS.SetRoundedResponse(Application.getTempFile("JJ.OUT"), tableSet.index);
             tableSet.roundedInfo = solutionString;
             tableSet.rounded = true;
             tableSet.suppressed = TableSet.SUP_ROUNDING;
             tableSet.solverUsed = Application.solverSelected;
 //            hs = ""; Not used????
 //            if (tableSet.roundUnitCost){ hs = "\nUnit cost function has been used.";} Not used????
-            SystemUtils.writeLogbook("Table has been rounded.\n" + 
-                                        "Rounding base:   "+ tableSet.roundBase + ".\n"+
-                                        "Max jump:        " + StrUtils.formatDouble(tableSet.roundMaxJump, tableSet.respVar.nDecimals) + ".\n"+
-                                        "Number of steps: " + tableSet.roundJumps + ".");
+            SystemUtils.writeLogbook("Table has been rounded\n" + 
+                                        "Rounding base:   "+ tableSet.roundBase + "\n"+
+                                        "Max jump:        " + StrUtils.formatDouble(tableSet.roundMaxJump, tableSet.respVar.nDecimals) + "\n"+
+                                        "Number of steps: " + tableSet.roundJumps + "\n" +
+                                        "Lowerbound:" + StrUtils.formatDouble(lowerBound[0], tableSet.respVar.nDecimals) + "\n" +
+                                        "Upperbound:" + StrUtils.formatDouble(upperBound[0], tableSet.respVar.nDecimals));
             SystemUtils.writeLogbook("End of the rounding procedure");
-        } catch(Exception ex){ 
+        } catch(ArgusException ex){ 
             throw new ArgusException("Error in the rounding procedure\n" + ex.getMessage());
         }
         finally{ // cleanup
@@ -1202,8 +1256,7 @@ public class OptiSuppress {
         double cellValue;
         String[] regel = new String[1];
         TauArgusUtils.renameFile (fn, Application.getTempFile("klad"));
-        try{
-            BufferedReader in = new BufferedReader(new FileReader(Application.getTempFile("klad")));
+        try(BufferedReader in = new BufferedReader(new FileReader(Application.getTempFile("klad")));){
             BufferedWriter out2 = new BufferedWriter(new FileWriter(fn));
             regel[0] = in.readLine(); out2.write(regel[0]); out2.newLine();
             regel[0] = in.readLine(); out2.write(regel[0]); out2.newLine();
@@ -1303,7 +1356,7 @@ public class OptiSuppress {
         try{
             in = new BufferedReader(new FileReader(Application.getTempFile("jj.in")));
             EV1 = tableSet.expVar.get(0);
-            tauArgus.GetVarNumberOfCodes (EV1.index, nc, nac);
+            TAUARGUS.GetVarNumberOfCodes (EV1.index, nc, nac);
             //deci = tableSet.respVar.nDecimals; Not used ????
             hs = in.readLine();
             hs = in.readLine();
@@ -1339,63 +1392,63 @@ public class OptiSuppress {
                     for (i=0;i<nRest;i++){hs = in.readLine();}
                     j = j - nRest;
                     j = j / nac[0];
-                    BufferedWriter jjRel = new BufferedWriter(new FileWriter(Application.getTempFile("JJREL.IN")));
-                    BufferedWriter jjRelTot = new BufferedWriter(new FileWriter(Application.getTempFile("JJRELTOT.IN")));
-                    jjRel.write(j+" "); jjRel.newLine(); 
-                    for (i=0;i<nRest;i++){
-                        jjRelTot.write("0 3 :" +i + " (-1)" +(nRest + i) + " (1)" + (2 * nRest + i) + " (1)"); jjRelTot.newLine(); 
-                        nRelTot++;
-                    }                              
-
-                    i = 0;
-                    while((hs = in.readLine()) != null) {
-                        p = hs.indexOf(":");
-                        q = hs.indexOf("(");
-                        j = StrUtils.toInteger(hs.substring(p+1,q).trim());
-                        if(j<nRest){
-                            jjRel.write(hs); jjRel.newLine();  
-                            nRel++;
-                            jjRelTot.write(hs); jjRelTot.newLine();  
+                    BufferedWriter jjRelTot;
+                    try (BufferedWriter jjRel = new BufferedWriter(new FileWriter(Application.getTempFile("JJREL.IN")))) {
+                        jjRelTot = new BufferedWriter(new FileWriter(Application.getTempFile("JJRELTOT.IN")));
+                        jjRel.write(j+" ");
+                        jjRel.newLine();
+                        for (i=0;i<nRest;i++){
+                            jjRelTot.write("0 3 :" +i + " (-1)" +(nRest + i) + " (1)" + (2 * nRest + i) + " (1)"); jjRelTot.newLine();  
                             nRelTot++;
-                            i++;
+                        }   i = 0;
+                        while((hs = in.readLine()) != null) {
                             p = hs.indexOf(":");
-                            hs1 = hs.substring(0, p+1);
-                            hs2 = hs1;
-                            hs = hs.substring(p+1);
-                            while ((hs != null)  && !hs.equals("")){
-                                p = hs.indexOf("(");
-                                q = hs.indexOf(")");
-                                k = StrUtils.toInteger(hs.substring(0, p));
-                                hs1 = hs1 + " " + (k+nRest) + " " + hs.substring(p,q+1);
-                                hs2 = hs2 + " " + (k+nRest*2) + " " + hs.substring(p,q+1);
-                                hs = hs.substring(q+1).trim();
+                            q = hs.indexOf("(");
+                            j = StrUtils.toInteger(hs.substring(p+1,q).trim());
+                            if(j<nRest){
+                                jjRel.write(hs); jjRel.newLine();
+                                nRel++;
+                                jjRelTot.write(hs); jjRelTot.newLine();
+                                nRelTot++;
+                                i++;
+                                p = hs.indexOf(":");
+                                hs1 = hs.substring(0, p+1);
+                                hs2 = hs1;
+                                hs = hs.substring(p+1);
+                                while ((hs != null)  && !hs.equals("")){
+                                    p = hs.indexOf("(");
+                                    q = hs.indexOf(")");
+                                    k = StrUtils.toInteger(hs.substring(0, p));
+                                    hs1 = hs1 + " " + (k+nRest) + " " + hs.substring(p,q+1);
+                                    hs2 = hs2 + " " + (k+nRest*2) + " " + hs.substring(p,q+1);
+                                    hs = hs.substring(q+1).trim();
+                                }
+                                jjRelTot.write(hs1); jjRelTot.newLine();
+                                jjRelTot.write(hs2); jjRelTot.newLine();
+                                nRelTot = nRelTot + 2;
                             }
-                            jjRelTot.write(hs1); jjRelTot.newLine();      
-                            jjRelTot.write(hs2); jjRelTot.newLine();
-                            nRelTot = nRelTot + 2;
                         }
                     }
-                    jjRel.close();
                     jjRelTot.close();
                     //Add the relations to the JJ files
                     for (i=0;i<nac[0];i++){
                         openOut(i,true);
-                        BufferedReader relIn = new BufferedReader(new FileReader(Application.getTempFile("JJREL.IN")));
-                        hs = relIn.readLine();
-                        if (nRel == 1){ //if we have only one relation JJ has some problem. So we double the same relation. Who cares
-                            out.write(hs); out.newLine();
-                            hs =  relIn.readLine();
-                            out.write(hs); out.newLine();
-                            out.write(hs); out.newLine();
-                        }else{
-                            out.write(hs); out.newLine();
-                            for (j=0;j<nRel;j++){
+                        try (BufferedReader relIn = new BufferedReader(new FileReader(Application.getTempFile("JJREL.IN")))) {
+                            hs = relIn.readLine();
+                            if (nRel == 1){ //if we have only one relation JJ has some problem. So we double the same relation. Who cares
+                                out.write(hs); out.newLine();
                                 hs =  relIn.readLine();
                                 out.write(hs); out.newLine();
-                            }  
+                                out.write(hs); out.newLine();  
+                            }else{
+                                out.write(hs); out.newLine();
+                                for (j=0;j<nRel;j++){
+                                    hs =  relIn.readLine();
+                                    out.write(hs); out.newLine();
+                                }
+                            }
+                            out.close();
                         }
-                        out.close();
-                        relIn.close();             
                     }
                     in.close();
                     return nac[0];
@@ -1404,11 +1457,12 @@ public class OptiSuppress {
             }
             else{throw new ArgusException("Only a non hierarchical first exp var imlemented");}
         } 
-        catch(Exception ex){throw new ArgusException("Error when splitting the JJ file for rounding\n" + ex.getMessage());}
+        catch(IOException | ArgusException ex){throw new ArgusException("Error when splitting the JJ file for rounding\n" + ex.getMessage());}
     }
  
    
-    private static void joinRounded(TableSet tableSet, int nPart) {
+    private static void joinRounded(TableSet tableSet, int nPart) throws ArgusException 
+    {
     // First copy all the subfiles to the master file
     // On the fly compute the aggregate level
     // add the aggegate info at the end  
@@ -1416,35 +1470,34 @@ public class OptiSuppress {
         nSubSize=tableSet.numberOfCells()/nPart;
         double[][] xx = new double[nSubSize][2];
         for (i=0;i<nSubSize;i++){xx[i][0] = 0; xx[i][1] = 0;}
-        try{
-            BufferedWriter roundResult = new BufferedWriter(new FileWriter(Application.getTempFile("JJ.OUT")));
+        try(BufferedWriter roundResult = new BufferedWriter(new FileWriter(Application.getTempFile("JJ.OUT")));){
             n=nSubSize;
             for(i=1;i<nPart;i++){
                 hs = Integer.toString(i);     
-                BufferedReader roundIn = new BufferedReader(new FileReader(Application.getTempFile("JJ"+hs+".out")));
-                for (int j=0;j<nSubSize;j++){
-                    regel = roundIn.readLine();
-                    p1 = regel.indexOf("from");
-                    p2 = regel.indexOf("to");
-                    hs = regel.substring(p1+4, p2);
-                    xx[j][0] += StrUtils.toDouble(regel.substring(p1+4, p2));
-                    hs = regel.substring(p2+2);
-                    xx[j][1] += StrUtils.toDouble(regel.substring(p2+2));
-                    roundResult.write(n + " "+regel.substring(p1)); roundResult.newLine();
-                    n++;        
-                }       
-                roundIn.close();
+                try (BufferedReader roundIn = new BufferedReader(new FileReader(Application.getTempFile("JJ"+hs+".out")))) {
+                    for (int j=0;j<nSubSize;j++){
+                        regel = roundIn.readLine();
+                        p1 = regel.indexOf("from");
+                        p2 = regel.indexOf("to");
+                        hs = regel.substring(p1+4, p2);
+                        xx[j][0] += StrUtils.toDouble(regel.substring(p1+4, p2));
+                        hs = regel.substring(p2+2);
+                        xx[j][1] += StrUtils.toDouble(regel.substring(p2+2));
+                        roundResult.write(n + " "+regel.substring(p1)); roundResult.newLine();
+                        n++;
+                    }
+                }
             }
             for (int j=0;j<nSubSize;j++){
                 roundResult.write("" + j + " from " + xx[j][0] + " to "+ xx[j][1]); roundResult.newLine();
             } 
             roundResult.close();
         } 
-        catch (IOException ex){}
-        catch (ArgusException ex){}
+        catch (IOException ex){JOptionPane.showMessageDialog(null, ex.toString());}
+        catch (ArgusException ex){throw new ArgusException("Error when joining the JJ file for rounding\n" + ex.getMessage());}
     }
 
-    public static void runOptimal(TableSet tableSet, final PropertyChangeListener propertyChangeListener, Boolean inverseWeight, Boolean externalJJFile, int maxTime) throws ArgusException, FileNotFoundException, IOException{
+    public static void RunOptimal(TableSet tableSet, final PropertyChangeListener propertyChangeListener, Boolean inverseWeight, Boolean externalJJFile, int maxTime) throws ArgusException, FileNotFoundException, IOException{
         DialogStopTime dialog = new DialogStopTime(null,true);    
         ICallback jCallback = new ICallback(){
             @Override
@@ -1496,8 +1549,8 @@ public class OptiSuppress {
             }
             @Override
             public void UpdateDiscrepancy(final double percentage) {
-                pcs.firePropertyChange("value3", null, 100*percentage); // convert to percentage notation
-                Diff = 100*percentage;
+                pcs.firePropertyChange("value3", null, percentage);
+                Diff = percentage;
             }
             @Override
             public void UpdateTime(final int seconds) {
@@ -1509,13 +1562,13 @@ public class OptiSuppress {
                 nSuppressed = value;    
             }
         };
-        tauHitas.SetProgressListener(progressListener);
+        TAUHITAS.SetProgressListener(progressListener);
         pcs.firePropertyChange("label1", null, "Upper Bound:");
         pcs.firePropertyChange("label2", null, "Lower Bound:");
         pcs.firePropertyChange("label3", null, "Discrepancy:");
         pcs.firePropertyChange("label4", null, "Time used:");
            
-        tauHitas.SetCallback(jCallback);
+        TAUHITAS.SetCallback(jCallback);
          
         Date startDate = new Date();  
             
@@ -1529,31 +1582,29 @@ public class OptiSuppress {
         else {
             maxTimeAllowed = maxTime;   
         }
-        result = 9998;
+        //result = 9998; //Impossible to be returned???
 
         if (Application.solverSelected == Application.SOLVER_CPLEX) hs = TauArgusUtils.GetCplexLicenceFile();
         else hs ="";
-        tauHitas.SetDebugMode(Application.SaveDebugHiTaS);
+        TAUHITAS.SetDebugMode(Application.SaveDebugHiTaS);
         
         loadJJParamFromRegistry();
         setJJParamIntauHitas();
         
-        result = tauHitas.FullJJ(Application.getTempFile("JJ.IN"), Application.getTempFile("JJ.OUT"), 
-                                    maxTimeAllowed, hs, Application.getTempDir()+"/", solverName[Application.solverSelected]);
+        result = TAUHITAS.FullJJ(Application.getTempFile("JJ.IN"), Application.getTempFile("JJ.OUT"), 
+                                    maxTimeAllowed, hs, Application.getTempDir()+"/", SOLVERNAME[Application.solverSelected]);
         if (result > 1){
-            if (result == 8000 || result == 8001) {throw new ArgusException(tauArgus.GetErrorString(result));}
-            throw new ArgusException("No optimal solutionfound/n"+tauArgus.GetErrorString(result) +
-                                     "see also file: " + Application.getTempFile("FullJJ.log"));
+            if (result == 8000 || result == 8001) {throw new ArgusException(TAUARGUS.GetErrorString(result));}
+            throw new ArgusException("No optimal solution found\n"+TAUARGUS.GetErrorString(result) +
+                                     "\nSee also file: " + Application.getTempFile("FullJJ.log"));
         }
-        try{ 
-            BufferedReader  in  = new BufferedReader(new FileReader(Application.getTempFile("JJ.OUT")));    
-            BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("JJ2.OUT")));
+        try(BufferedReader  in  = new BufferedReader(new FileReader(Application.getTempFile("JJ.OUT"))); BufferedWriter out2 = new BufferedWriter(new FileWriter(Application.getTempFile("JJ2.OUT")));){
             out2.write ("fop"); out2.newLine();
             out2.write ("fop"); out2.newLine();
             while((hs = in.readLine()) != null) { 
                 out2.write(hs + " m"); out2.newLine();
             } 
-            in.close(); out2.close();
+            in.close();         
         } 
         catch (IOException ex){
             throw new ArgusException("An error occured while processing the output of Optimal");
@@ -1563,7 +1614,7 @@ public class OptiSuppress {
             jCallback.delete();
         }
         if (externalJJFile){return;}
-        result = tauArgus.SetSecondaryJJFORMAT(tableSet.index, Application.getTempFile("JJ2.OUT"), false, nSecondary);
+        TAUARGUS.SetSecondaryJJFORMAT(tableSet.index, Application.getTempFile("JJ2.OUT"), false, nSecondary);
         tableSet.suppressINFO = ReadHitasINFO("fulljj.log");
         //TestTRivialSolution
         tableSet.nSecond = nSecondary[0];
@@ -1577,7 +1628,7 @@ public class OptiSuppress {
         tableSet.inverseWeight = inverseWeight;
         SystemUtils.writeLogbook("End of Optimal protection. Time used " + diff + " seconds\n" + 
                                  "Number of suppressions: " + tableSet.nSecond); 
-        tauHitas.SetProgressListener(null);
+        TAUHITAS.SetProgressListener(null);
         pcs.removePropertyChangeListener(propertyChangeListener);
     }
         
@@ -1588,7 +1639,7 @@ public class OptiSuppress {
             protected Integer doInBackground() throws ArgusException, Exception{
                 super.doInBackground(); 
                 try{
-                    OptiSuppress.runOptimal(null, new PropertyChangeListener(){
+                    OptiSuppress.RunOptimal(null, new PropertyChangeListener(){
                         @Override
                         public void propertyChange(PropertyChangeEvent evt){}
                     }, false, true, 1);
@@ -1602,8 +1653,8 @@ public class OptiSuppress {
                 super.done();
                 try{
                     get();
-                }
-                catch (InterruptedException ex) {logger.log(Level.SEVERE, null, ex);} 
+                } 
+                catch (InterruptedException ex) {LOGGER.log(Level.SEVERE, null, ex);} 
                 catch (ExecutionException ex) {JOptionPane.showMessageDialog(null, ex.getCause().getMessage());}
             }
         };
@@ -1656,19 +1707,20 @@ public class OptiSuppress {
         catch (IOException ex){return -2;}    
     }
    
-    static void TestTrivialSolution (TableSet tableSet) throws ArgusException{
+    //Not used???
+    /*static void TestTrivialSolution (TableSet tableSet) throws ArgusException{
         CellStatusStatistics stat = tableSet.getCellStatusStatistics();
         int nSafe = stat.freq[CellStatus.SAFE.getValue()] + stat.freq[CellStatus.SAFE_MANUAL.getValue()];
         if (nSafe == 0) {throw new ArgusException("All cells have been suppressed.\n" + 
                                                   "The problem might be infeasible"); }
-    }
+    }*/
 
     public static boolean RunCellKeyCont(TableSet tableSet, String PTableFileCont, String PTableFileSep)throws ArgusException, FileNotFoundException, IOException{
         long startTime = new Date().getTime();
         int result;
         Variable var = tableSet.respVar;
 
-        result = tauArgus.SetCellKeyValuesCont(tableSet.index, tableSet.cellkeyVar.metadata.getFilePath(PTableFileCont), 
+        result = TAUARGUS.SetCellKeyValuesCont(tableSet.index, tableSet.cellkeyVar.metadata.getFilePath(PTableFileCont), 
                                 var.CKMseparation ? tableSet.cellkeyVar.metadata.getFilePath(PTableFileSep) : "", 
                                 var.CKMType, var.CKMTopK, var.zerosincellkey, var.CKMapply_even_odd, var.CKMseparation, 
                                 var.CKMm1squared, var.CKMscaling, var.CKMsigma0, var.CKMsigma1, var.CKMxstar, var.CKMq, 
@@ -1701,7 +1753,7 @@ public class OptiSuppress {
         // Currently only reading ptable from file as given in metadata is possible
         long startTime = new Date().getTime();
         int getmin[]={0}, getmax[]={0};
-        int result = tauArgus.SetCellKeyValuesFreq(tableSet.index, tableSet.cellkeyVar.metadata.getFilePath(PTableFile), getmin, getmax);
+        int result = TAUARGUS.SetCellKeyValuesFreq(tableSet.index, tableSet.cellkeyVar.metadata.getFilePath(PTableFile), getmin, getmax);
         tableSet.minDiff = getmin[0];
         tableSet.maxDiff = getmax[0];
         

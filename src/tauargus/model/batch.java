@@ -57,9 +57,9 @@ public class batch {
     static Tokenizer tokenizer;
     private static String batchDataPath = "";
     private static String batchFilePath = "";
-    private static final TauArgus tauArgus = Application.getTauArgusDll();    
+    private static final TauArgus TAUARGUS = Application.getTauArgusDll();    
         
-    private static final Logger logger = Logger.getLogger(PanelTable.class.getName());        
+    private static final Logger LOGGER = Logger.getLogger(PanelTable.class.getName());        
        
 /**
  * Writes progress info both to the progress window and the logbook
@@ -140,10 +140,11 @@ public class batch {
         batchFilePath = TauArgusUtils.getFilePath(batchFile);
         firstCommand  = true; silent = false;
         if (Application.batchType() == Application.BATCH_FROMMENU) {
-            Application.openInfoWindow(true);           
+            Application.openInfoWindow(true);
+            Application.windowInfo.clearText(); // Start with an empty canvas, even when restarting a batchjob in same session
             Application.windowInfo.addLabel("Progress of the batch proces");
         }    
-        tauArgus.CleanAll();
+        TAUARGUS.CleanAll();
         clearMetadatas();
         clearVariables();
         try{
@@ -178,7 +179,7 @@ public class batch {
                 switch (token) {
                     case "<COMMENT>":
                         break;
-                    case "<ANCO>": 
+                    case "<ANCO>":
                         Application.setAnco(true); 
                         break;
                     case ("<JJ>"): //TODO Run a JJ file}
@@ -196,7 +197,7 @@ public class batch {
                         tabularInput = true;
                         if (!(status == 0 || status == 4)){ throw new ArgusException ("This keyword (" + token + ") is not allowed in this position"); }
                         dataFile = giveRightFile(dataFile);
-                        status = 1;    
+                        status = 1;
                         break;
                     case "<OPENMETADATA>":   
                         metaDataFile =  tokenizer.nextToken();
@@ -214,7 +215,7 @@ public class batch {
                         break;
                     case ("<CLEAR>"):
                         TableService.clearTables();
-                        tauArgus.CleanAll();
+                        TAUARGUS.CleanAll();
                         clearMetadatas();
                         clearVariables();
                         status = 0;
@@ -230,16 +231,12 @@ public class batch {
                         reportProgress("Tables from microdata have been read");
                         break;
                     case ("<READTABLE>"): 
-                        if (status == 3) { throw new ArgusException ("TODO Add automatic Use Status"); }
+                        if (status == 3) { 
+                            TableService.setUseStatusOnly(true);
+                            status = 4;
+                        }
                         if (status != 4){ throw new ArgusException ("This keyword (" + token + ") is not allowed in this position"); }
-                        token = tokenizer.nextToken();
-                        if (token.equals("")){token = "0";}
-                        if (!token.equals("0") && !token.equals("1") && !token.equals("2")) { 
-                            throw new ArgusException ("Illegal parameter (" + token + ") for ReadTable");}
-                        int computeTotals = 0;
-                        if ( token.equals("1")){computeTotals = 1;}
-                        if ( token.equals("2")){computeTotals = 2;}
-                        if (!readTablesBatch(computeTotals)) {throw new ArgusException ("Something wrong in readTablesBatch()");}
+                        if (!readTablesBatch()) {throw new ArgusException ("Something wrong in readTablesBatch()");}
                         reportProgress("Tables have been read");
                         break;
                     case ("<APRIORY>"): 
@@ -295,14 +292,10 @@ public class batch {
                         break;
                     case ("<WRITETABLE>"): 
                         writeTableBatch();
-                        break;  
-    //Was used by Space Time Research, no longer supported
-    //              case ("<REPORTSTR>"):   
-    //                  break;    
-    // Case "<REPORTSTR>": If Not ReportSTR(Staart) Then GoTo FOUTEINDE
-    // Something special for Space Time Reserach
+                        break;
                     case ("<RECODE>"):
-                        reportProgress("<RECODE> not yet implemented. Skipping this command.");
+                        // <RECODE>  TabNo, VarName,RecodeFile
+                        batchRecode();
                         break;
                     case ("<SOLVER>"):
                         hs = tokenizer.nextField(",");
@@ -333,17 +326,17 @@ public class batch {
                         }
                         break;
                     case ("<GOINTERACTIVE>"):   
-                        return 1;     
+                        return 1;
                     case ("<LOGBOOK>"): 
                         hs = StrUtils.unQuote(tokenizer.getLine());
                         SystemUtils.setLogbook(hs);
                         tokenizer.clearLine();
-                        break;    
+                        break;
                     case ("<VERSIONINFO>"): 
                         hs = StrUtils.unQuote(tokenizer.getLine());
                         writeVersionInfo(hs);
                         tokenizer.clearLine();
-                        break;                   
+                        break;
                     default:
                         throw new ArgusException ("Unknown keyword " + token);
                 }   // end switch
@@ -358,7 +351,12 @@ public class batch {
             else {SystemUtils.writeLogbook("Error in batch file");}
             return BATCH_NORMAL_ERROR;                  
         }
-        finally {if (Application.batchType()== Application.BATCH_FROMMENU){Application.openInfoWindow(false);}}
+        finally {
+            if (Application.batchType()== Application.BATCH_FROMMENU){
+                Application.openInfoWindow(false);
+                Application.setBatch(Application.BATCH_NOBATCH); // Makes sure you can use the menu afterwards
+            }
+        }
         return BATCH_OK;
     }
 
@@ -463,12 +461,39 @@ public class batch {
         SaveTable.writeReport(tableSet);
     }
     
-    static boolean readTablesBatch(int computeTotals)throws ArgusException{
+    static boolean readTablesBatch()throws ArgusException{
         try{
-            TableService.addAdditivityParamBatch(computeTotals);
+            String token, hs;
+            String[] tail = new String[1];
+            int additivity;
+            boolean keepStatus = false;
+            tail[0] = tokenizer.nextToken();
+            hs = nextChar(tail);
+            if (hs.equals("")){hs = "0";}
+            if (!hs.equals("0") && !hs.equals("1") && !hs.equals("2")) { 
+                throw new ArgusException ("Illegal parameter (" + hs + ") for ReadTable");}
+            additivity = Integer.parseInt(hs); // additivity will be 0, 1 or 2
+            if (!tail[0].equals("") && additivity==1){ // keepStatus can only be used when additivity = 1 (compute totals)
+                hs = nextChar(tail);
+                if (hs.equals("T")||hs.equals("t")){
+                    keepStatus = true;
+                    SystemUtils.writeLogbook("Using \"KeepStatus\" could potentially cause inconsistencies between statusses.\n"+
+                                             "E.g. when unsafe cells are copied to empty totals or when protected cells are used.");
+                }
+                else { // F is default anyway
+                    if (!(hs.equals("F")||hs.equals("f"))) throw new ArgusException("Invalid option " + hs + "\n");
+                }
+            }
+            
+            TableService.addAdditivityParamBatch(additivity, keepStatus);
             TableService.readTables(null);
         }catch (IOException ex){
-            throw new ArgusException ("\nError reading tables.");
+            TableService.clearTables();
+            throw new ArgusException("\nError reading tables.\n"+ex.getMessage());
+        }catch (ArgusException ex){
+            if (Application.batchType()== Application.BATCH_FROMMENU) {JOptionPane.showMessageDialog(null, ex.getMessage()+"; something wrong");}
+            TableService.clearTables();
+            return false;
         }
         return true;
     }
@@ -485,7 +510,121 @@ public class batch {
         SystemUtils.writeLogbook("Micro data file read; processing time " + timeDiff + " seconds");
         return true;
     }
+  static void batchRecode() throws ArgusException{
+        String token, hs, varName, fileName;
+        int tabNo , varNo, n, i, nC, nRecode, maxLevel;
+        String[] tail = new String[1];
+        int[] level = new int[1];
+        TableSet tableSet;
+        Metadata metadata;
+        Variable variable;
+        //<RECODE>  1,Size,"D:\Argus\TauData\Size.grc"
+        //<RECODE> TabNo, VarName, hrc-file or maximum treelevel
 
+        tail[0] = tokenizer.getLine(); tokenizer.clearLine();
+        token = nextToken(tail);
+        //Find table number
+        tabNo = StrUtils.toInteger(token);
+        if (tabNo < 1 || tabNo > TableService.numberOfTables())
+            {throw new ArgusException("Wrong table number in <RECODE>");}
+        tableSet = tauargus.service.TableService.getTable(tabNo-1);
+        metadata = Application.getMetadata(0);
+        if (metadata.dataOrigin == metadata.DATA_ORIGIN_TABULAR){
+            throw new ArgusException ("Recode is not allowed for tabular input");
+        }
+        if (tableSet.suppressed != TableSet.SUP_NO) {
+            throw new ArgusException ("Recode is not allowed for a protected table");}
+        // find Variable
+        token = nextChar(tail);
+        if (token.equals(",")) {
+          varName = nextToken(tail);
+        }
+        else
+         { throw new ArgusException ("Illegal character " + token +" found. Comma expected)");}
+        // Check the varName
+        n = tableSet.expVar.size(); varNo = -1;
+        variable = tableSet.expVar.get(0);  //if not initialized somehowJAVA will complain later.
+        for (i=0;i<n;i++) {
+           if(varName.equalsIgnoreCase(tableSet.expVar.get(i).name)){
+               varNo = tableSet.expVar.get(i).index;
+               variable = tableSet.expVar.get(i);}
+           }
+        if (!variable.isCategorical())
+            throw new ArgusException("Variable "+ varName + "  cannot be recoded");
+        if (varNo == -1) {
+           throw new ArgusException ("Variable " + varName +" was not found in this table");
+           }
+        //Find recode file
+        token = nextChar(tail);
+
+        if (token.equals(",")) {
+          fileName = tail[0].trim();  
+          fileName = StrUtils.unQuote(fileName);
+        }
+        else
+         { throw new ArgusException ("Illegal character " + token +" found. comma expected)");}
+        // The file namemist exist, or a digit '0'..'9'is allowed
+        boolean digitRecode = false;
+        if ((fileName.length() == 1) && ( ( fileName.compareTo("1")>= 0) && (fileName.compareTo("9")<=0))){
+           digitRecode = true;
+        }
+        else
+        { if (!TauArgusUtils.ExistFile(fileName)){
+           throw new ArgusException ("The recode file " + fileName +" could not be found");}
+        }
+        // Now the real work
+        if (digitRecode){
+//            throw new ArgusException ("Recode by digit level has not yet been implemented");
+            if (variable.hierarchical == Variable.HIER_NONE ) {
+              throw new ArgusException("Truncation is only possible for hierarchical variables");
+            }
+            TAUARGUS.UndoRecode(variable.index);
+            varNo = variable.index;
+            nRecode = 0;
+            maxLevel = (int)(fileName.charAt(0))-48;
+            n = TauArgusUtils.getNumberOfCodes(varNo);
+            for(i=0;i<n;i++){
+              nC = TauArgusUtils.getVarCodeLevelChildren(varNo,i, level);
+              if ((level[0]==maxLevel) && (nC > 0)){
+                 TAUARGUS.SetVarCodeActive(varNo, i, false);
+                 nRecode++;
+              }
+            }
+            if (nRecode > 0){
+              if (TAUARGUS.DoActiveRecode(varNo)) {
+                variable.recoded = true;
+                TAUARGUS.ApplyRecode();}
+              else{
+                TAUARGUS.UndoRecode(variable.index);
+                throw new ArgusException ("There was a problem recoding this variable");
+              }
+            }
+            SystemUtils.writeLogbook(Integer.toString(nRecode) + " nodes have been closed");
+        }
+        else{
+
+        try {
+//          variable = metadata.variables.get(varNo);
+
+          variable.recode(fileName);
+          variable.recoded = true;
+          hs = variable.RecodeWarning;
+          SystemUtils.writeLogbook("Variable "+ variable.name + " has been recoded for table " + Integer.toString(tabNo));
+
+//           variable = null;
+//           variable = metadata.variables.get(varNo);
+
+//             metadata.variables.get(varNo).recode(fileName);
+//             metadata.variables.get(varNo).recoded = true;
+           }
+
+ //        catch (FileNotFoundException  ex) { };
+         catch (IOException ex) {};
+
+         TAUARGUS.ApplyRecode();
+        }
+
+    }
 /**
  * Read the <SUPPRESS> command in a batch file with all its parameters 
  * and calls the required suppression method
@@ -552,13 +691,13 @@ public class batch {
                 }  
                 reportProgress("The hypercube procedure has been applied\n" + hs);
                 break;
-            case "MOD"://TabNo, MaxTimePerSubtable
+            case "MOD"://TabNo, MaxTimePerSubtable, ApplySingelton, ApplySingletonMultiple, ApplyMinimalFrequency [, MSC, LOWERMARG, UPPERMARG]
                 token = nextChar(tail);
                 if (token.equals(",")){
                     token = nextToken(tail);
                     tableset.maxHitasTime = Integer.parseInt(token);
                     Application.generalMaxHitasTime = tableset.maxHitasTime;
-                    // The generalMAxHitasTime is used in the runModular procedure.
+                    // The generalMaxHitasTime is used in the RunModular procedure
                     token = nextChar(tail); 
                 }
                 i=0;
@@ -572,21 +711,45 @@ public class batch {
                     }
                     token = nextChar(tail);
                 }
-                if (linked){
-                    LinkedTables.buildCoverTable();  
-                    LinkedTables.runLinkedModular(null);
-                } 
-                else{ // single table
-                    if (token.equals(",")){ //MSC specified
-                        token = nextToken(tail);
+                if (token.equals(",")){ //MSC, LOWERMARG and/or UPPERMARG specified
+                    token = nextToken(tail);
+                    if (!token.equals("") && !linked){ // MSC specified
                         tableset.maxScaleCost = StrUtils.toDouble(token);
                         if (tableset.maxScaleCost <= 0){
                             throw new ArgusException("Illegal Max Scaling Cost: " + token);                        
                         }
                     }
+                    token = nextChar(tail);
+                    if (token.equals(",")){ // LOWERMARG and/or UPPERMARG specified
+                        token = nextToken(tail);
+                        if (!token.equals("")){
+                            tableset.SetLowerMarg(StrUtils.toDouble(token));
+                        }
+                    }
+                    token = nextChar(tail);
+                    if (token.equals(",")){ // UPPERMARG specified
+                        token = nextToken(tail);
+                        if (!token.equals("")){
+                            tableset.SetUpperMarg(StrUtils.toDouble(token));
+                        }
+                    }
+                }
+                
+                if (linked){
+                    LinkedTables.buildCoverTable();  
+                    LinkedTables.runLinkedModular(null,tableset.maxScaleCost,tableset.GetLowerMarg(),tableset.GetUpperMarg());
+                } 
+                else{ // single table
+//                    if (token.equals(",")){ //MSC specified
+//                        token = nextToken(tail);
+//                        tableset.maxScaleCost = StrUtils.toDouble(token);
+//                        if (tableset.maxScaleCost <= 0){
+//                            throw new ArgusException("Illegal Max Scaling Cost: " + token);                        
+//                        }
+//                    }
                     try{ // Make sure that PropertyChanges are not processed in batch-mode by overriding propertyChange to do nothing
                         if (Application.batchType() == Application.BATCH_COMMANDLINE){  
-                            OptiSuppress.runModular(tableset, new PropertyChangeListener(){
+                            OptiSuppress.RunModular(tableset, new PropertyChangeListener(){
                                 @Override
                                 public void propertyChange(PropertyChangeEvent evt){ }});
                             reportProgressInfo("The modular procedure has been applied\n" + 
@@ -597,7 +760,7 @@ public class batch {
                                 @Override
                                 protected Integer doInBackground() throws ArgusException, Exception{
                                     super.doInBackground();
-                                    OptiSuppress.runModular(tableset, getPropertyChangeListener());
+                                    OptiSuppress.RunModular(tableset, getPropertyChangeListener());
                                     reportProgressInfo("The modular procedure has been applied\n" + 
                                                         tableset.CountSecondaries() + " cells have been suppressed");
                                     return null;
@@ -608,8 +771,8 @@ public class batch {
                                     try{
                                         get();
                                         tableset.undoAudit();
-                                    }
-                                    catch (InterruptedException ex) {logger.log(Level.SEVERE, null, ex);} 
+                                    } 
+                                    catch (InterruptedException ex) {LOGGER.log(Level.SEVERE, null, ex);} 
                                     catch (ExecutionException ex) {JOptionPane.showMessageDialog(null, ex.getCause().getMessage());}
                                 }
                             };
@@ -630,13 +793,13 @@ public class batch {
                 token = nextChar(tail);
                 if (token.equals(",")){
                     token = nextToken(tail);
-                    tableset.maxHitasTime = Integer.parseInt(token);
+                    tableset.maxTimeOptimal = Integer.parseInt(token);
                     token = nextChar(tail);    
                 }
                 
                 if (Application.batchType() == Application.BATCH_COMMANDLINE){  
                     try{
-                        OptiSuppress.runOptimal(tableset, new PropertyChangeListener(){
+                        OptiSuppress.RunOptimal(tableset, new PropertyChangeListener(){
                             @Override 
                             public void propertyChange(PropertyChangeEvent evt){} }, false, false, 1);
                     }catch (IOException ex) {}
@@ -647,7 +810,7 @@ public class batch {
                         protected Integer doInBackground() throws ArgusException, Exception{
                             super.doInBackground(); 
                             try{
-                                OptiSuppress.runOptimal(tableset, new PropertyChangeListener(){
+                                OptiSuppress.RunOptimal(tableset, new PropertyChangeListener(){
                                     @Override
                                     public void propertyChange(PropertyChangeEvent evt){} }, false, false, 1);
                             }
@@ -658,8 +821,8 @@ public class batch {
                         @Override
                         protected void done(){
                             super.done();
-                            try{ get(); }
-                            catch (InterruptedException ex) { logger.log(Level.SEVERE, null, ex); } 
+                            try{ get(); } 
+                            catch (InterruptedException ex) { LOGGER.log(Level.SEVERE, null, ex); } 
                             catch (ExecutionException ex) { JOptionPane.showMessageDialog(null, ex.getCause().getMessage()); }
                         }
                     };
@@ -673,7 +836,7 @@ public class batch {
                                     tableset.CountSecondaries() + " cells have been suppressed");
                 break;
             case "RND"://TabNo, RoundingBase, Steps, Time, Partitions, StopRule
-                        // OK after Roundbase: Default Step = 0 (no step), time = 10, Nopartitions part = 0, stoprule = 2(optimal)
+                       //OK after Roundbase: Default Step = 0 (no step), time = 10, Nopartitions part = 0, stoprule = 2(optimal), UnitCost = true
                 if (n==0) {throw new ArgusException("Linked tables is not possible for Rounding");}
                 if (Application.solverSelected == Application.SOLVER_CPLEX)
                     reportProgressInfo("Whether controlled rounding can be used when Cplex is selected as solver, " +
@@ -691,7 +854,8 @@ public class batch {
                 tableset.roundMaxStep = 0;
                 tableset.roundMaxTime = 10;
                 tableset.roundPartitions = 0;
-                tableset.roundStoppingRule = 2;                
+                tableset.roundStoppingRule = 2;    
+                tableset.roundUnitCost = true;
                 token = nextChar(tail); 
                 
                 if (token.equals(",")){ //steps
@@ -726,7 +890,7 @@ public class batch {
                     token = nextToken(tail);
                     tableset.roundStoppingRule  = Integer.parseInt(token); 
                     if (tableset.roundStoppingRule <= 0 || tableset.roundStoppingRule > 2)
-                        throw new ArgusException("Illegal value for max time: " + tableset.roundStoppingRule );
+                        throw new ArgusException("Illegal value for Stopping Rule (valid: 1,2,3): " + tableset.roundStoppingRule );
                     token = nextChar(tail); 
                 }else{
                     if (!token.equals(")")) throw new ArgusException("a komma(,) or \")\" expected");
@@ -750,7 +914,7 @@ public class batch {
                 // all parameters have been handeled. Run the rounder.
                 if (Application.batchType() == Application.BATCH_COMMANDLINE){
                     try{
-                        OptiSuppress.runRounder(tableset, new PropertyChangeListener(){
+                        OptiSuppress.RunRounder(tableset, new PropertyChangeListener(){
                                                                     @Override
                                                                     public void propertyChange(PropertyChangeEvent evt){}
                                                                 });
@@ -763,7 +927,7 @@ public class batch {
                     protected Integer doInBackground() throws ArgusException, Exception{
                         super.doInBackground(); 
                         try{
-                            OptiSuppress.runRounder(tableset, new PropertyChangeListener(){
+                            OptiSuppress.RunRounder(tableset, new PropertyChangeListener(){
                                                             @Override
                                                             public void propertyChange(PropertyChangeEvent evt){}
                                                         });
@@ -779,7 +943,7 @@ public class batch {
                             get();
                         }
                         catch (InterruptedException ex) {
-                            logger.log(Level.SEVERE, null, ex);
+                            LOGGER.log(Level.SEVERE, null, ex);
                         } catch (ExecutionException ex) {
                             JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                         }

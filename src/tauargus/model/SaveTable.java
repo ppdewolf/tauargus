@@ -93,6 +93,9 @@ public class SaveTable {
         hs = hs + addOption ("FL",SaveTable.writeVarnamesOnFirstLine);
         hs = hs + addOption ("QU",SaveTable.writeEmbedQuotes);
         hs = hs + addOption ("TR",SaveTable.writeJJRemoveBogus);
+        hs = hs + addOption ("AO",SaveTable.writeCKMOriginalValues);
+        hs = hs + addOption ("AD",SaveTable.writeCKMDifferences);
+        hs = hs + addOption ("AC",SaveTable.writeCKMCellKeys);
         tableSet.safeFileOptions= hs;                
         
         switch (selectedFormat) {
@@ -583,6 +586,11 @@ public class SaveTable {
             }
             if (tableSet.computeTotals){ 
                 out.write("<br>Missing totals have been computed\n");
+                if (tableSet.keepStatus){
+                    out.write("<br>Statusses are kept. This could potentially cause inconsistencies between statusses.\n");
+                    out.write("<br>E.g. when unsafe cells are copied to empty totals or when protected cells are used.\n");
+                    out.write("<br>Be sure to check the results.");
+                }
             }    
         }
         catch (IOException ex) {}
@@ -614,11 +622,9 @@ public class SaveTable {
             BufferedWriter out = new BufferedWriter(new FileWriter(reportfile));
             writeKopHtml(tableSet, out, false);
 
-            if (tableSet.computeTotals){ 
-                out.write("<br>Missing totals have been computed\n");
-            }
             out.write("<p>\n");
-            out.write("<h2>Sensitivity Rule:</h2><h3>\n");
+            //out.write("<h2>Sensitivity Rule:</h2><h3>\n");
+            out.write("<h2>Sensitivity Rule:</h2>\n");
             if (tableSet.ckmProtect && !tableSet.respVar.isResponse()){
                 out.write("None used for Noise addition using the Cell Key Method<br>\n");
             }
@@ -681,7 +687,7 @@ public class SaveTable {
             if (tableSet.weighted){out.write("Sample weights have been used<br>\n");}
             if (tableSet.minTabVal !=0){out.write("Minimum lower bound for each cell " + tableSet.minTabVal + "<br>\n");} 
 
-            out.write("</h3>\n");
+            //out.write("</h3>\n");
    
             switch (tableSet.suppressed) {
                 case TableSet.SUP_JJ_OPT : 
@@ -1220,7 +1226,7 @@ public class SaveTable {
             out.write("Number and fraction of cells with Difference less than or equal to Value<br>\n");
             out.write("<div>\n<div style=\"float:left\">\n");
             out.write("<table>\n");
-            out.write("<tr><th colspan=\"3\" algn=\"Left\"><b>AD</b></th></tr>\n");
+            out.write("<tr><th colspan=\"3\" algn=\"Left\">AD</th></tr>\n");
             out.write("<tr><td>Value</td><td>Count</td><td>Fraction (%)</td></tr>\n");
 
             totalcount = UseEmpty ? InfoLoss.GetNumberOfCells() : InfoLoss.GetNumberOfCells() - InfoLoss.GetNumberOfEmpty();
@@ -1242,7 +1248,7 @@ public class SaveTable {
                 
             out.write("<div>\n<div style=\"float:left\">\n");                
             out.write("<table>\n");
-            out.write("<tr><th colspan=\"3\" algn=\"Left\"><b>RAD</b></th></tr>\n");
+            out.write("<tr><th colspan=\"3\" algn=\"Left\">RAD</th></tr>\n");
             out.write("<tr><td>Value</td><td>Count</td><td>Fraction (%)</td></tr>\n");
             for (i=0;i<InfoLoss.GetECDFcounts("RAD").getBreaks().length;i++){
                 out.write("<tr><td align=\"Right\">"+String.format("%.2f",InfoLoss.GetECDFcounts("RAD").getBreaks()[i])+"</td>");
@@ -1261,7 +1267,7 @@ public class SaveTable {
                 
             out.write("<div>\n<div style=\"float:left\">\n");                
             out.write("<table>\n");
-            out.write("<tr><th colspan=\"3\" algn=\"Left\"><b>DR</b></th></tr>\n");
+            out.write("<tr><th colspan=\"3\" algn=\"Left\">DR</th></tr>\n");
             out.write("<tr><td>Value</td><td>Count</td><td>Fraction (%)</td></tr>\n");
             for (i=0;i<InfoLoss.GetECDFcounts("DR").getBreaks().length;i++){
                 out.write("<tr><td align=\"Right\">"+String.format("%.2f",InfoLoss.GetECDFcounts("DR").getBreaks()[i])+"</td>");

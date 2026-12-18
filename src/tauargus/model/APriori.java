@@ -46,7 +46,7 @@ public class APriori {
     */
     public class CartesianProductIterator
     {
-        List<int[]> codeRange = new ArrayList<int[]>();
+        List<int[]> codeRange = new ArrayList<>();
         int[] codeCntr ;
         int LinearCntr = 0;
         Integer currCntr = 0;
@@ -163,6 +163,8 @@ public class APriori {
     
     public int SelectedColumnsCount = 0;
     
+    public List<String> VarNames = new ArrayList<>();
+    
     /*!
         The new status values
     */
@@ -170,7 +172,8 @@ public class APriori {
         Omit    (0, 'o'), 
         Safe    (1, 's'), 
         Unsafe  (2, 'u'), 
-        Protect (3, 'p');
+        Protect (3, 'p'),
+        Frozen  (15, 'f');
             
         private final int _idx;
         private final char _symbol;
@@ -336,6 +339,8 @@ public class APriori {
 
             if( !reIdentifier.matcher(w).matches())
                AllVars = false;
+            else
+                VarNames.add(w);
         }
         
         return AllVars;
@@ -350,7 +355,7 @@ public class APriori {
 
             try
             {
-                Double.parseDouble(w);
+                Double.valueOf(w);
                 return wc;
             }
             catch(NumberFormatException nfe) {}
@@ -379,9 +384,15 @@ public class APriori {
             String line = scan.nextLine();
 
             // check if we start with a variable line: just identifier strings
-            if( IsHeaderLine(line))
+            if(IsHeaderLine(line)){
                 line = scan.nextLine();
-           
+            }
+            else{ // No varnames on first line, so use "default"-naming
+                for (int i=0; i<VarNames.size();i++)
+                VarNames.set(i, "ExpVar"+ Integer.toString(i+1));
+            }
+
+          
             // at first real line, determine ceel values column = first numeric column
             int FirstNumericField = GetFirstNumericColumn(line);
             if( FirstNumericField<0)
@@ -417,8 +428,7 @@ public class APriori {
      */
     public void WriteAprioriFile(String aprioriFileName, String sep, int outDim)
     { 
-        try {
-            BufferedWriter w = new BufferedWriter(new FileWriter(aprioriFileName));
+        try (BufferedWriter w = new BufferedWriter(new FileWriter(aprioriFileName));){
             for(APrioriCell c : Cells)
             {
                 if( c.MustBeIncluded())
@@ -459,7 +469,7 @@ public class APriori {
         boolean lastFieldIsANumber = true;
         try
         { 
-            Double.parseDouble(lastValue) ; 
+            Double.valueOf(lastValue) ; 
         }
         catch( NumberFormatException e) 
         {
@@ -872,7 +882,7 @@ public class APriori {
                                 //Always stop here             
                         } //switch
                     } 
-                    catch(Exception ex){}
+                    catch(argus.model.ArgusException | ArgusException ex){}
 
                     // When ignore=false in manual mode it should be possible to choose continue after error
                     // so no exceptions, or distinguise between Application.IsBatch=true and manual(false)

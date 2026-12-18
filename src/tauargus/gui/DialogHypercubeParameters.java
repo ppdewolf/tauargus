@@ -110,7 +110,6 @@ public class DialogHypercubeParameters extends DialogBase {
         labelMaxSubTable = new javax.swing.JLabel();
         textFieldMaxSubCode = new javax.swing.JTextField();
         textFieldMaxSubTable = new javax.swing.JTextField();
-        panelCommand = new javax.swing.JPanel();
         buttonOk = new javax.swing.JButton();
         buttonCancel = new javax.swing.JButton();
 
@@ -174,12 +173,6 @@ public class DialogHypercubeParameters extends DialogBase {
         labelMaxSubTable.setLabelFor(textFieldMaxSubTable);
         labelMaxSubTable.setText("Max sub-table size");
 
-        textFieldMaxSubCode.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                textFieldMaxSubCodeActionPerformed(evt);
-            }
-        });
-
         javax.swing.GroupLayout panelMemoryModelLayout = new javax.swing.GroupLayout(panelMemoryModel);
         panelMemoryModel.setLayout(panelMemoryModelLayout);
         panelMemoryModelLayout.setHorizontalGroup(
@@ -208,14 +201,15 @@ public class DialogHypercubeParameters extends DialogBase {
                 .addComponent(radioButtonGHSizeLarge)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(radioButtonGHSizeManual)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(panelMemoryModelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(labelMaxSubCode)
                     .addComponent(textFieldMaxSubCode, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(panelMemoryModelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(labelMaxSubTable)
-                    .addComponent(textFieldMaxSubTable, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addComponent(textFieldMaxSubTable, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap())
         );
 
         buttonOk.setText("OK");
@@ -232,23 +226,6 @@ public class DialogHypercubeParameters extends DialogBase {
             }
         });
 
-        javax.swing.GroupLayout panelCommandLayout = new javax.swing.GroupLayout(panelCommand);
-        panelCommand.setLayout(panelCommandLayout);
-        panelCommandLayout.setHorizontalGroup(
-            panelCommandLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(panelCommandLayout.createSequentialGroup()
-                .addComponent(buttonCancel)
-                .addGap(0, 0, Short.MAX_VALUE))
-            .addComponent(buttonOk, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-        );
-        panelCommandLayout.setVerticalGroup(
-            panelCommandLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(panelCommandLayout.createSequentialGroup()
-                .addComponent(buttonOk)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(buttonCancel))
-        );
-
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
         layout.setHorizontalGroup(
@@ -256,42 +233,45 @@ public class DialogHypercubeParameters extends DialogBase {
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(checkBoxSingleton)
                     .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(labelInfo)
-                            .addComponent(checkBoxAPriori))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 46, Short.MAX_VALUE)
-                        .addComponent(panelCommand, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addComponent(textFieldAPriori, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(labelAPriori))
                     .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(checkBoxSingleton)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(textFieldAPriori, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                                .addComponent(labelAPriori))
-                            .addComponent(panelMemoryModel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(0, 0, Short.MAX_VALUE)))
-                .addContainerGap())
+                        .addComponent(panelMemoryModel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(buttonOk, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(buttonCancel, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)))
+                    .addComponent(labelInfo)
+                    .addComponent(checkBoxAPriori))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(labelInfo)
-                        .addGap(18, 18, 18)
-                        .addComponent(checkBoxAPriori))
-                    .addComponent(panelCommand, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(labelInfo)
+                .addGap(18, 18, 18)
+                .addComponent(checkBoxAPriori)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(textFieldAPriori, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(labelAPriori))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(checkBoxSingleton)
-                .addGap(18, 18, 18)
-                .addComponent(panelMemoryModel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGap(18, 18, 18)
+                        .addComponent(panelMemoryModel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(buttonOk)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(buttonCancel)
+                        .addGap(62, 62, 62))))
         );
 
         pack();
@@ -323,10 +303,6 @@ public class DialogHypercubeParameters extends DialogBase {
             dispose();
         }
     }//GEN-LAST:event_buttonOkActionPerformed
-
-    private void textFieldMaxSubCodeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_textFieldMaxSubCodeActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_textFieldMaxSubCodeActionPerformed
    private void storeGHMiterParameters(){
        tableset.ghMiterApplySingleton = checkBoxSingleton.isSelected();
        tableset.ghMiterApriory = checkBoxAPriori.isSelected();
@@ -390,7 +366,6 @@ public class DialogHypercubeParameters extends DialogBase {
     private javax.swing.JLabel labelInfo;
     private javax.swing.JLabel labelMaxSubCode;
     private javax.swing.JLabel labelMaxSubTable;
-    private javax.swing.JPanel panelCommand;
     private javax.swing.JPanel panelMemoryModel;
     private javax.swing.JRadioButton radioButtonGHSizeLarge;
     private javax.swing.JRadioButton radioButtonGHSizeManual;

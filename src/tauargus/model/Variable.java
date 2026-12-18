@@ -34,7 +34,7 @@ import tauargus.utils.Tokenizer;
 
 public class Variable implements Cloneable {
     
-    private static final Logger logger = Logger.getLogger(Variable.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(Variable.class.getName());
     
     private final TauArgus tauArgus = Application.getTauArgusDll();
 
@@ -229,32 +229,32 @@ public class Variable implements Cloneable {
             writer.write(recodeInfo.getRecodeData() + "\n");
         }
     }
-
-        public void writeRecodeTreeFile(String fileName) throws IOException {
-         int[] isParent = new int[1];
-         int[] isActive = new int[1];
-         int[] isMissing = new int[1];
-         int[] level = new int[1];
-         int[] nChild = new int[1];
-         String[] code = new String[1];
-         String currentCode;
-       int[] nc = new int[1]; int[]nac = new int[1]; 
-       int i, j;
-       try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))) {
-           writer.write("<TREERECODE>\n");
+  
+    public void writeRecodeTreeFile(String fileName) throws IOException {
+        int[] isParent = new int[1];
+        int[] isActive = new int[1];
+        int[] isMissing = new int[1];
+        int[] level = new int[1];
+        int[] nChild = new int[1];
+        String[] code = new String[1];
+        String currentCode;
+        int[] nc = new int[1];
+        int i, j;
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(fileName))) {
+            writer.write("<TREERECODE>\n");
 // write here the recoded tree   
-            tauArgus.GetVarNumberOfCodes(index, nc, nac);
+            tauArgus.GetTotalNumberOfCodes(index, nc);
             for (i=0; i<nc[0]-1;i++){
-               tauArgus.GetVarCodeProperties(index, i, isParent, isActive, isMissing, level, nChild, code); 
-               if ( isActive[0] == 1 && nChild[0] > 0) { //is a node
-                  currentCode = code[0]; 
-                  tauArgus.GetVarCodeProperties(index, i+1, isParent, isActive, isMissing, level, nChild, code); 
-                  if (isActive[0] == 0){
-                     writer.write(currentCode + "\n"); 
-                  }
-               }   
+                tauArgus.GetVarCodeProperties(index, i, isParent, isActive, isMissing, level, nChild, code);
+                if ( isActive[0] == 1 && nChild[0] > 0) { //is a node
+                    currentCode = code[0]; 
+                    tauArgus.GetVarCodeProperties(index, i+1, isParent, isActive, isMissing, level, nChild, code); 
+                    if (isActive[0] == 0){
+                        writer.write(currentCode + "\n"); 
+                    }
+                }   
             }
-       }
+        }
     }
 
     public void recode(RecodeInfo recodeInfo) throws ArgusException {
@@ -280,7 +280,7 @@ public class Variable implements Cloneable {
             recoded = true;
             truncLevels = 0;
             RecodeWarning = warning[0];
-            logger.info("Recode: variable (" + name + ") has been recoded");
+            LOGGER.info("Recode: variable (" + name + ") has been recoded");
         } else {
             throw new ArgusException(tauArgus.GetErrorString(errorType[0]) + " " + warning[0] + " in recoding; line " + errorLine[0] + " pos " + errorPos[0]);
         }
@@ -318,7 +318,7 @@ public class Variable implements Cloneable {
     public void recode(String fileName) throws ArgusException, FileNotFoundException, IOException {
         if (hierarchical != HIER_NONE) {
             applyRecodeTree(fileName);
-            logger.info("Variable (" + name + ") recoded.\nRecode file used:" + fileName);
+            LOGGER.info("Variable (" + name + ") recoded.\nRecode file used:" + fileName);
         } else {
             RecodeInfo recodeInfo = readRecodeFile(fileName);
             recode(recodeInfo);

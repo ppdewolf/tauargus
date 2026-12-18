@@ -26,6 +26,7 @@ import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +35,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
-import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import static javax.swing.JViewport.SIMPLE_SCROLL_MODE;
@@ -53,7 +53,7 @@ import tauargus.utils.TauArgusUtils;
 
 public class FrameMain extends javax.swing.JFrame {
     
-    private static final Logger logger = Logger.getLogger(FrameMain.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(FrameMain.class.getName());
     
     private TableSet currentTable = null;
       
@@ -136,12 +136,9 @@ public class FrameMain extends javax.swing.JFrame {
                 {
                     try {
                         metadata.readTableMetadata();
-// Anco 1.6                        
-//                    } catch (ArgusException | FileNotFoundException ex) {
-                    } catch (ArgusException ex) {
-                        JOptionPane.showMessageDialog(FrameMain.this, ex.getMessage());}
-                      catch (FileNotFoundException ex) {
-                        JOptionPane.showMessageDialog(FrameMain.this, ex.getMessage());  
+                    } 
+                    catch (ArgusException | FileNotFoundException ex) {
+                        JOptionPane.showMessageDialog(FrameMain.this, ex.getMessage());
                     }
                 }
                 Application.addMetadata(metadata);                
@@ -186,6 +183,7 @@ public class FrameMain extends javax.swing.JFrame {
         @Override
         public void actionPerformed(ActionEvent actionEvent) {
             DialogSelectTable dialog = new DialogSelectTable(FrameMain.this, true);
+            dialog.setSelectedTable(currentTable.index);
             if (dialog.showDialog() == DialogSelectTable.APPROVE_OPTION) {
                 currentTable = dialog.getSelectedTable();
                 panelTable.setTable(currentTable);
@@ -209,7 +207,6 @@ public class FrameMain extends javax.swing.JFrame {
         }
         catch (ArgusException ex){
                  JOptionPane.showMessageDialog(FrameMain.this, ex.getMessage());}
-        // TODO add your handling code here:
         }
     };
     
@@ -273,9 +270,9 @@ public class FrameMain extends javax.swing.JFrame {
     private final JFileChooser fileChooser;
 
     /**
-     * NOTE Fro some silly reason the panelTable is not initialised automatically
+     * NOTE For some silly reason the panelTable is not initialised automatically
      * So I copied it by hand from previous version
-     * This concens the two statemensta after initComponents(); 
+     * This concerns the two statements after initComponents(); 
      * Also the last statement (the declaration of panelTable) disappeared so I added it manually
      * Creates new form FrameMain
      */
@@ -313,6 +310,20 @@ public class FrameMain extends javax.swing.JFrame {
 
         panelTable.setVisible(TableService.numberOfTables() != 0);
         if (TableService.numberOfTables() != 0) {panelTable.enableHiddenFeatures(Application.isAnco());}
+        
+        if (Application.numberOfMetadatas() > 0) {
+            String titlefile;
+            if (TableService.numberOfTables() > 0){
+                titlefile = TableService.getTable(panelTable.getTableNumber()).metadata.dataFile;
+            }
+            else{
+                titlefile = Application.getMetadata(0).dataFile;
+            }
+            this.setTitle("TauArgus \t" + titlefile);
+        }
+        else{
+            this.setTitle("TauArgus");
+        }
     }
     
     public void organiseAnco(){
@@ -357,6 +368,7 @@ public class FrameMain extends javax.swing.JFrame {
         buttonOptions = new javax.swing.JButton();
         buttonAbout = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
+        jToolBar1 = new javax.swing.JToolBar();
         menuBar = new javax.swing.JMenuBar();
         menuFile = new javax.swing.JMenu();
         menuItemOpenMicrodata = new javax.swing.JMenuItem();
@@ -391,9 +403,8 @@ public class FrameMain extends javax.swing.JFrame {
         setTitle("TauArgus");
         setExtendedState(getExtendedState() | javax.swing.JFrame.MAXIMIZED_BOTH);
 
-        toolBar.setFloatable(false);
+        toolBar.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
         toolBar.setRollover(true);
-        toolBar.setBorderPainted(false);
 
         buttonOpenMicrodata.setAction(openMicrodataAction);
         buttonOpenMicrodata.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/OpenMicrodata.png"))); // NOI18N
@@ -401,11 +412,6 @@ public class FrameMain extends javax.swing.JFrame {
         buttonOpenMicrodata.setFocusable(false);
         buttonOpenMicrodata.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
         buttonOpenMicrodata.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
-        buttonOpenMicrodata.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                buttonOpenMicrodataActionPerformed(evt);
-            }
-        });
         toolBar.add(buttonOpenMicrodata);
 
         buttonOpenTable.setAction(openTableAction);
@@ -535,18 +541,22 @@ public class FrameMain extends javax.swing.JFrame {
 
         jScrollPane1.setMaximumSize(new java.awt.Dimension(0, 0));
 
+        jToolBar1.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
+        jToolBar1.setRollover(true);
+        jScrollPane1.setViewportView(jToolBar1);
+
         menuFile.setMnemonic('F');
         menuFile.setText("File");
 
         menuItemOpenMicrodata.setAction(openMicrodataAction);
-        menuItemOpenMicrodata.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_MASK));
+        menuItemOpenMicrodata.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_O, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         menuItemOpenMicrodata.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/OpenMicrodata.png"))); // NOI18N
         menuItemOpenMicrodata.setMnemonic('M');
         menuItemOpenMicrodata.setText("Open Microdata...");
         menuFile.add(menuItemOpenMicrodata);
 
         menuItemOpenTable.setAction(openTableAction);
-        menuItemOpenTable.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_T, java.awt.event.InputEvent.CTRL_MASK));
+        menuItemOpenTable.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_T, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         menuItemOpenTable.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/OpenTable.png"))); // NOI18N
         menuItemOpenTable.setMnemonic('T');
         menuItemOpenTable.setText("Open Table...");
@@ -589,7 +599,7 @@ public class FrameMain extends javax.swing.JFrame {
         menuSpecify.setText("Specify");
 
         menuItemSpecifyMetadata.setAction(specifyMetadataAction);
-        menuItemSpecifyMetadata.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_M, java.awt.event.InputEvent.CTRL_MASK));
+        menuItemSpecifyMetadata.setAccelerator(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_M, java.awt.event.InputEvent.CTRL_DOWN_MASK));
         menuItemSpecifyMetadata.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/SpecifyMetadata.png"))); // NOI18N
         menuItemSpecifyMetadata.setMnemonic('M');
         menuItemSpecifyMetadata.setText("Metadata...");
@@ -616,11 +626,6 @@ public class FrameMain extends javax.swing.JFrame {
         menuItemLinkedTables.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/linked.png"))); // NOI18N
         menuItemLinkedTables.setMnemonic('L');
         menuItemLinkedTables.setText("Linked Tables...");
-        menuItemLinkedTables.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menuItemLinkedTablesActionPerformed(evt);
-            }
-        });
         menuModify.add(menuItemLinkedTables);
 
         menuItemProtectJJFormat.setMnemonic('P');
@@ -641,33 +646,18 @@ public class FrameMain extends javax.swing.JFrame {
         menuItemSaveTable.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/SaveTable.png"))); // NOI18N
         menuItemSaveTable.setMnemonic('S');
         menuItemSaveTable.setText("Save Table...");
-        menuItemSaveTable.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menuItemSaveTableActionPerformed(evt);
-            }
-        });
         menuOutput.add(menuItemSaveTable);
 
         menuItemViewReport.setAction(viewReportAction);
         menuItemViewReport.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/ViewReport.png"))); // NOI18N
         menuItemViewReport.setMnemonic('V');
         menuItemViewReport.setText("View Report");
-        menuItemViewReport.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menuItemViewReportActionPerformed(evt);
-            }
-        });
         menuOutput.add(menuItemViewReport);
 
         menuItemGenerateApriory.setAction(GenerateAprioriAction);
         menuItemGenerateApriory.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/apriori.png"))); // NOI18N
         menuItemGenerateApriory.setMnemonic('G');
         menuItemGenerateApriory.setText("Generate Apriory...");
-        menuItemGenerateApriory.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menuItemGenerateAprioryActionPerformed(evt);
-            }
-        });
         menuOutput.add(menuItemGenerateApriory);
 
         menuItemWriteBatchFile.setMnemonic('W');
@@ -718,11 +708,6 @@ public class FrameMain extends javax.swing.JFrame {
         menuItemOptions.setIcon(new javax.swing.ImageIcon(getClass().getResource("/tauargus/resources/options.png"))); // NOI18N
         menuItemOptions.setMnemonic('O');
         menuItemOptions.setText("Options...");
-        menuItemOptions.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                menuItemOptionsActionPerformed(evt);
-            }
-        });
         menuHelp.add(menuItemOptions);
 
         menuItemSolverOptions.setMnemonic('S');
@@ -756,17 +741,16 @@ public class FrameMain extends javax.swing.JFrame {
             .addGroup(layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 884, Short.MAX_VALUE)
-                        .addContainerGap())
-                    .addComponent(toolBar, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                    .addComponent(toolBar, javax.swing.GroupLayout.DEFAULT_SIZE, 884, Short.MAX_VALUE)
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 884, Short.MAX_VALUE))
+                .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addComponent(toolBar, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(1, 1, 1)
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 667, Short.MAX_VALUE)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.DEFAULT_SIZE, 669, Short.MAX_VALUE)
                 .addContainerGap())
         );
 
@@ -801,13 +785,7 @@ public class FrameMain extends javax.swing.JFrame {
                 }
                 specifyTablesAction.actionPerformed(evt);
             }
-// anco 1.6            
-//          catch (ArgusException | FileNotFoundException ex) {
-            catch (ArgusException ex) {
-                JOptionPane.showMessageDialog(FrameMain.this, ex.getMessage());
-                Application.clearMetadatas();
-            }                     
-            catch (FileNotFoundException ex) {
+            catch (ArgusException | FileNotFoundException ex) {
                 JOptionPane.showMessageDialog(FrameMain.this, ex.getMessage());
                 Application.clearMetadatas();
             }                     
@@ -819,35 +797,20 @@ public class FrameMain extends javax.swing.JFrame {
         String hs="";
         DialogHtmlViewer dialog = new DialogHtmlViewer(FrameMain.this, true);
         try{hs = SystemUtils.getApplicationDirectory(FrameMain.class).getCanonicalPath();}
-        catch (Exception ex){}
+        catch (IOException | URISyntaxException ex){}
         hs = hs +"/tauNews.html";
         if (TauArgusUtils.ExistFile(hs)){
-        dialog.showDialog("News","file:////"+  hs);
-        }else{
+            dialog.showDialog("News","file:////"+  hs);
+        }
+        else{
            JOptionPane.showMessageDialog(FrameMain.this, "The news file could not be displayed; sorry"); 
         }
     }//GEN-LAST:event_menuItemNewsActionPerformed
 
     private void menuItemAncoNewsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemAncoNewsActionPerformed
         DialogHtmlViewer dialog = new DialogHtmlViewer(FrameMain.this, true);
-        JOptionPane.showMessageDialog(FrameMain.this, "The Anco news file tobe implemented"); 
+        JOptionPane.showMessageDialog(FrameMain.this, "The Anco news file to be implemented"); 
     }//GEN-LAST:event_menuItemAncoNewsActionPerformed
-
-    private void menuItemSaveTableActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemSaveTableActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_menuItemSaveTableActionPerformed
-
-    private void menuItemGenerateAprioryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemGenerateAprioryActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_menuItemGenerateAprioryActionPerformed
-
-    private void menuItemOptionsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemOptionsActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_menuItemOptionsActionPerformed
-
-    private void menuItemLinkedTablesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemLinkedTablesActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_menuItemLinkedTablesActionPerformed
 
     private void menuItemOpenBatchProcessActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemOpenBatchProcessActionPerformed
         TauArgusUtils.getDataDirFromRegistry(fileChooser);
@@ -855,7 +818,7 @@ public class FrameMain extends javax.swing.JFrame {
         fileChooser.setSelectedFile(new File(""));
         fileChooser.resetChoosableFileFilters();
         // filters are shown in order of declaration, setFileFilter sets the default filter
-        fileChooser.setFileFilter(new FileNameExtensionFilter("Argus batch filea (*.arb)", "arb"));
+        fileChooser.setFileFilter(new FileNameExtensionFilter("Argus batch files (*.arb)", "arb"));
         if (fileChooser.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
             Application.clearEverythingGui();
             String hs =fileChooser.getSelectedFile().toString();
@@ -880,7 +843,7 @@ public class FrameMain extends javax.swing.JFrame {
                         organise();    
                     }
                     catch (InterruptedException ex) {
-                        logger.log(Level.SEVERE, null, ex);
+                        LOGGER.log(Level.SEVERE, null, ex);
                     } catch (ExecutionException ex) {
                         JOptionPane.showMessageDialog(null, ex.getCause().getMessage());
                     }
@@ -902,10 +865,6 @@ public class FrameMain extends javax.swing.JFrame {
         dialog.setVisible(true);
     }//GEN-LAST:event_menuItemWriteBatchFileActionPerformed
 
-    private void menuItemViewReportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemViewReportActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_menuItemViewReportActionPerformed
-
     private void menuItemProtectJJFormatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_menuItemProtectJJFormatActionPerformed
         DialogProtectJJFormat dialog = new DialogProtectJJFormat(FrameMain.this,true);
         dialog.setLocationRelativeTo(FrameMain.this);
@@ -918,10 +877,6 @@ public class FrameMain extends javax.swing.JFrame {
             }
         catch (argus.model.ArgusException ex){JOptionPane.showMessageDialog(null, ex.getMessage());}
     }//GEN-LAST:event_menuItemContentActionPerformed
-
-    private void buttonOpenMicrodataActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonOpenMicrodataActionPerformed
-        // TODO add your handling code here:
-    }//GEN-LAST:event_buttonOpenMicrodataActionPerformed
     
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton buttonAbout;
@@ -940,6 +895,7 @@ public class FrameMain extends javax.swing.JFrame {
     private javax.swing.JButton buttonViewReport;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JToolBar.Separator jSeparator1;
+    private javax.swing.JToolBar jToolBar1;
     private javax.swing.JMenuBar menuBar;
     private javax.swing.JMenu menuFile;
     private javax.swing.JMenu menuHelp;

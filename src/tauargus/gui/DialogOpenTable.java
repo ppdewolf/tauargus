@@ -17,14 +17,14 @@
 
 package tauargus.gui;
 
-import java.util.logging.Logger;
+//import java.util.logging.Logger;
 import javax.swing.JOptionPane;
 import tauargus.model.DataFilePair;
 import tauargus.utils.TauArgusUtils;
 
 public class DialogOpenTable extends DialogBase {
 
-    private static final Logger logger = Logger.getLogger(DialogOpenTable.class.getName());
+    //private static final Logger LOGGER = Logger.getLogger(DialogOpenTable.class.getName());
 
     // ***** Dialog Return Values *****
     public static final int CANCEL_OPTION = 1;
@@ -106,13 +106,13 @@ public class DialogOpenTable extends DialogBase {
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
+                .addGap(0, 0, 0)
                 .addComponent(panelSelectTable, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(18, 18, Short.MAX_VALUE)
+                .addGap(0, 0, 0)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(buttonOK)
                     .addComponent(buttonCancel))
-                .addContainerGap())
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         pack();
@@ -174,13 +174,13 @@ public class DialogOpenTable extends DialogBase {
 //// Anco 1.6            
 ////        } catch (ClassNotFoundException | InstantiationException | IllegalAccessException | javax.swing.UnsupportedLookAndFeelException ex) {
 //        } catch (ClassNotFoundException ex) {  
-//           logger.log(java.util.logging.Level.SEVERE, null, ex);}
+//           LOGGER.log(java.util.logging.Level.SEVERE, null, ex);}
 //          catch (InstantiationException ex) {  
-//           logger.log(java.util.logging.Level.SEVERE, null, ex);} 
+//           LOGGER.log(java.util.logging.Level.SEVERE, null, ex);} 
 //          catch (IllegalAccessException ex) {  
-//           logger.log(java.util.logging.Level.SEVERE, null, ex);}  
+//           LOGGER.log(java.util.logging.Level.SEVERE, null, ex);}  
 //          catch (javax.swing.UnsupportedLookAndFeelException ex) {  
-//           logger.log(java.util.logging.Level.SEVERE, null, ex);  
+//           LOGGER.log(java.util.logging.Level.SEVERE, null, ex);  
 //        }
 //        //</editor-fold>
 //

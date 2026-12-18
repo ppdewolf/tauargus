@@ -17,7 +17,6 @@
 
 package tauargus.gui;
 
-import argus.utils.SystemUtils;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.event.ActionEvent;
@@ -46,10 +45,7 @@ import tauargus.utils.TauArgusUtils;
 
 
 /*!
-    brief This dialog allows the user to specify an apriori file, based on a save table (e.g. from a previous year)
-
-    \image html d:\argus\doc\images\screenshot_dialogapriori.jpg
-
+    brief This dialog allows the user to specify an apriori file, based on a safe table (e.g. from a previous year)
 */
 public class DialogAPriori extends DialogBase {
     
@@ -206,7 +202,6 @@ public class DialogAPriori extends DialogBase {
         table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);        
         TableColumnResizer.adjustColumnPreferredWidths(table, false);
         panelTable.add(table.getTableHeader(), java.awt.BorderLayout.PAGE_START);
-        //pack();
      
         ChangeOkButtonState();
         apriori.InitColumnMap(4);
@@ -233,7 +228,7 @@ public class DialogAPriori extends DialogBase {
         if( comboBoxOutVar2.isVisible() ) selectedvars.add(comboBoxOutVar2.getSelectedIndex());
         if( comboBoxOutVar3.isVisible() ) selectedvars.add(comboBoxOutVar3.getSelectedIndex());
         if( comboBoxOutVar4.isVisible() ) selectedvars.add(comboBoxOutVar4.getSelectedIndex());
-       
+        
         int SelectedVarCount =0;
         boolean Doubles = false;
         
@@ -347,7 +342,7 @@ public class DialogAPriori extends DialogBase {
             }
         });
 
-        comboBoxOutVar1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item1", "Item 2", "Item 3", "Item 4" }));
+        comboBoxOutVar1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
         comboBoxOutVar1.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 comboBoxOutVar1ActionPerformed(evt);
@@ -412,6 +407,8 @@ public class DialogAPriori extends DialogBase {
                 {null, null, null, null, null, null, null},
                 {null, null, null, null, null, null, null},
                 {null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null},
                 {null, null, null, null, null, null, null}
             },
             new String [] {
@@ -434,7 +431,6 @@ public class DialogAPriori extends DialogBase {
             }
         });
         table.setRowSelectionAllowed(false);
-        table.setShowVerticalLines(false);
         panelTable.add(table, java.awt.BorderLayout.CENTER);
 
         labelMapping.setText("Mapping:");
@@ -481,18 +477,18 @@ public class DialogAPriori extends DialogBase {
                                     .addComponent(buttonSafeFile, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
                                     .addComponent(buttonAprioryFile, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE))))
                         .addContainerGap())
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
-                        .addComponent(buttonOk)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(buttonCancel)
-                        .addGap(10, 10, 10))
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(panelTable, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
                         .addContainerGap())
                     .addGroup(layout.createSequentialGroup()
                         .addComponent(labelMapping)
                         .addGap(0, 0, Short.MAX_VALUE))))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(buttonOk)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(buttonCancel)
+                .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -511,7 +507,7 @@ public class DialogAPriori extends DialogBase {
                     .addComponent(labelAprioryFile)
                     .addComponent(textFieldAprioryFile, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(buttonAprioryFile))
-                .addGap(38, 38, 38)
+                .addGap(18, 18, 18)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(labelOutputDimension)
                     .addComponent(comboBoxOutputDimension, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -529,14 +525,14 @@ public class DialogAPriori extends DialogBase {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(labelOutVar4)
                     .addComponent(comboBoxOutVar4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(18, 18, 18)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(labelMapping)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(panelTable, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(buttonCancel)
-                    .addComponent(buttonOk))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(buttonOk)
+                    .addComponent(buttonCancel, javax.swing.GroupLayout.Alignment.TRAILING))
                 .addContainerGap())
         );
 
@@ -574,7 +570,8 @@ public class DialogAPriori extends DialogBase {
             comboBox.removeAllItems();
             comboBox.addItem("Other");
             for(Integer i=0; i<MaxNumber; i++)
-                comboBox.addItem("ExpVar"+ Integer.toString(i+1));
+                //comboBox.addItem("ExpVar"+ Integer.toString(i+1));
+                comboBox.addItem(apriori.VarNames.get(i));
             
             comboBox.setSelectedIndex(0);
         }
@@ -607,6 +604,7 @@ public class DialogAPriori extends DialogBase {
             comboBoxOutputDimension.setSelectedIndex(SelectedNumber);
             programmatically = false;
         }
+        this.pack();
     }
     
     private void InputFileSpecsChanged() {
@@ -615,6 +613,7 @@ public class DialogAPriori extends DialogBase {
         {
             try
             {
+                apriori.VarNames.clear();
                 apriori.ReadSafeFile(textFieldSafeFile.getText(), textFieldSeparator.getText());  
                 
                 if( !apriori.AllCellsHaveAStatus())
@@ -658,7 +657,7 @@ public class DialogAPriori extends DialogBase {
             setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
             String aprioriFile = fileChooser.getSelectedFile().toString();
             
-            if( aprioriFile.indexOf(".")<0)
+            if( !aprioriFile.contains(".") )
                 aprioriFile+=".hst";
 
             textFieldAprioryFile.setText(aprioriFile);

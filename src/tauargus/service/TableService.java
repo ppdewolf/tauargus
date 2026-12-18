@@ -40,13 +40,13 @@ import tauargus.utils.TauArgusUtils;
 
 public class TableService {
     
-    private static final Logger logger = Logger.getLogger(TableService.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(TableService.class.getName());
     
-    private static TauArgus tauArgus = Application.getTauArgusDll();
+    private static final TauArgus TAUARGUS = Application.getTauArgusDll();
 
 // anco 1.6
 //    static ArrayList<TableSet> tables = new ArrayList<>();
-    static ArrayList<TableSet> tables = new ArrayList<TableSet>();
+    static ArrayList<TableSet> tables = new ArrayList<>();
 
     public static int numberOfTables() {
         return tables.size();
@@ -67,7 +67,7 @@ public class TableService {
     public static void addTable(TableSet table) {
 
         table.index = tables.size();
-        boolean add = tables.add(table);
+        tables.add(table);
     }
 
     public static TableSet removeTable(int tableIndex) {
@@ -85,7 +85,8 @@ public class TableService {
     
     public static void undoSuppress(int index){
         TableSet tableSet = getTable(index);   
-        tauArgus.UndoSecondarySuppress(tableSet.index, 1);
+        
+        tauargus.model.Application.getTauArgusDll().UndoSecondarySuppress(tableSet.index, 1);
         tableSet.suppressed = TableSet.SUP_NO;
         tableSet.solverUsed = Application.SOLVER_NO; 
         tableSet.ghMiterMessage = "";
@@ -112,7 +113,8 @@ public class TableService {
         return false;
     }
 
-    boolean hasLinkedTables() {
+    // Never used ?????
+    /*boolean hasLinkedTables() {
         int n = numberOfTables();
         if (n <= 1) {
             return false;
@@ -161,11 +163,12 @@ public class TableService {
             }
         }
         return true;
-    }
+    }*/
 
     public static void readMicrodata(final PropertyChangeListener propertyChangeListener) throws ArgusException {
         final PropertyChangeSupport pcs = new PropertyChangeSupport(TableService.class);
         pcs.addPropertyChangeListener(propertyChangeListener);
+        pcs.firePropertyChange("activityMain", null, "Start reading microdata...");
 
         Metadata metadata = Application.getMetadata(0);
 
@@ -182,7 +185,7 @@ public class TableService {
                                 Application.addVariable(variable);
                                 tableSet1.expVar.set(k, variable);
                             } catch (CloneNotSupportedException ex) {
-                                logger.log(Level.SEVERE, null, ex);
+                                LOGGER.log(Level.SEVERE, null, ex);
                             }
                         }
                     }
@@ -194,7 +197,7 @@ public class TableService {
             TableSet tableSet = TableService.getTable(i);
             StringBuilder s = new StringBuilder();
             s.append("Table ").append(i).append(": ").append(tableSet.toString());
-            logger.info(s.toString());
+            LOGGER.info(s.toString());
         }
 
         for (int i = 0; i < Application.numberOfVariables(); i++) {
@@ -219,7 +222,7 @@ public class TableService {
             }
         }
         try{
-            tauArgus.CleanAll();
+            TAUARGUS.CleanAll();
         }
         catch(Exception ex){
             throw new ArgusException("Something wrong:\n"+ex.getMessage());
@@ -230,44 +233,44 @@ public class TableService {
                 pcs.firePropertyChange("progressMain", null, percentage);
             }
         };
-        tauArgus.SetProgressListener(progressListener);
+        TAUARGUS.SetProgressListener(progressListener);
         
         if (metadata.dataFileType == Metadata.DATA_FILE_TYPE_FREE) {
-            tauArgus.SetInFileInfo(false, metadata.fieldSeparator);
+            TAUARGUS.SetInFileInfo(false, metadata.fieldSeparator);
         }
         else{ // Is this indeed in all other cases ????? PWOF 18-10-2016
-            tauArgus.SetInFileInfo(true, metadata.fieldSeparator);
+            TAUARGUS.SetInFileInfo(true, metadata.fieldSeparator);
         }
             
-        TauArgusUtils.setVariables();
+        try{
+            TauArgusUtils.setVariables();
+        }
+        catch(ArgusException ex){
+            TableService.clearTables();
+            throw new ArgusException(ex.getMessage());
+        }
         pcs.firePropertyChange("activityMain", null, "Exploring datafile...");
         pcs.firePropertyChange("progressMain", null, 0);
         String s = metadata.dataFile;
         if (metadata.dataFileType == Metadata.DATA_FILE_TYPE_SPSS) {
-//            File f = new File(System.getProperty("java.io.tmpdir"), "SPSSTemp.dat");
-//            File f = new File (Application.getTempFile("SPSSTemp.dat"));
-//            s = f.getPath();
             s = Application.getTempFile("SPSSTemp.dat");
-
             SpssUtilsTau.exportSpssData(metadata.dataFile);            
         }
-//        logger.log(Level.INFO, "Start explore file: {0}", s);
         batch.reportProgress("Start explore file: "+ s);
-        // using arrays of size 1 for output parameters
-
         
+        // using arrays of size 1 for output parameters
         int[] errorCode = new int[]{0};
         int[] errorLine = new int[]{0};
         int[] errorVarIndex = new int[]{0};
         
-        if (!tauArgus.ExploreFile(s, errorCode, errorLine, errorVarIndex)) {
+        if (!TAUARGUS.ExploreFile(s, errorCode, errorLine, errorVarIndex)) {
             s = "";
             if (errorVarIndex[0] >= 0 && errorVarIndex[0] < Application.numberOfVariables()) {
                 s = "\nVariable: " + Application.getVariable(errorVarIndex[0]).name;
             }
-            throw new ArgusException("ExploreFile went wrong in line" + errorLine[0] + "\n" + StringUtils.strip(tauArgus.GetErrorString(errorCode[0])) + s);
+            throw new ArgusException("ExploreFile went wrong in line" + errorLine[0] + "\n" + StringUtils.strip(TAUARGUS.GetErrorString(errorCode[0])) + s);
         }
-        if (!tauArgus.SetNumberTab(TableService.numberOfTables())) {
+        if (!TAUARGUS.SetNumberTab(TableService.numberOfTables())) {
             throw new ArgusException("SetNumberTab went wrong");
         }
         for (int i = 0; i < TableService.numberOfTables(); i++) {
@@ -279,7 +282,7 @@ public class TableService {
             }
             int[] expVar = table.indicesOfExplanatoryVariables();
             int requestVariableIndex = metadata.indexOf(Type.REQUEST);
-            if (!tauArgus.SetTable(i, expVar.length, expVar, isFreq, table.indexOfResponseVariable(), ish, table.indexOfCostVariable(), 
+            if (!TAUARGUS.SetTable(i, expVar.length, expVar, isFreq, table.indexOfResponseVariable(), ish, table.indexOfCostVariable(), 
                                         table.indexOfCellKeyVariable(), table.respVar.CKMType, table.respVar.CKMTopK,
                                         table.lambda, table.maxScaleCost, requestVariableIndex, table.missingIsSafe)) {
                 throw new ArgusException("SetTable went wrong for table" + (i + 1));
@@ -297,7 +300,7 @@ public class TableService {
             if (frequencyMarge[0] < frequencyMarge[1] && table.holding && table.minFreq[1] > 0) {
                 frequencyMarge[0] = frequencyMarge[1];
             }
-            if (!tauArgus.SetTableSafety(i, table.domRule, table.domN, table.domK, table.pqRule, table.pqP, table.pqQ, table.pqN, 
+            if (!TAUARGUS.SetTableSafety(i, table.domRule, table.domN, table.domK, table.pqRule, table.pqP, table.pqQ, table.pqN, 
                                          minFreq, table.piepPercentage, table.piepMarge, table.piepMinFreq, isPiep, table.weighted, 
                                          table.weighted, table.holding, table.zeroUnsafe, false, 10, table.zeroRange, table.manualMarge, 
                                          frequencyMarge)) {
@@ -307,49 +310,54 @@ public class TableService {
         pcs.firePropertyChange("progressMain", null, 100);
         pcs.firePropertyChange("activityMain", null, "Computing tables...");
         pcs.firePropertyChange("progressMain", null, 0);
-//        logger.info("Start computing tables");
-//        if (Application.batchType()==Application.BATCH_FROMMENU){Application.windowInfo.addText("Start computing tables");}
         batch.reportProgress("Start computing tables");
         int[] tableIndex = new int[]{0};
         for (int i = 0; i < TableService.numberOfTables(); i++) {
             tableIndex[0] = i;
-            if (!tauArgus.ComputeTables(errorCode, tableIndex)) {
-                throw new ArgusException("Error occurred when computing table" + (tableIndex[0] + 1) + tauArgus.GetErrorString(errorCode[0]));
+            if (!TAUARGUS.ComputeTables(errorCode, tableIndex)) {
+                throw new ArgusException("Error occurred when computing table" + (tableIndex[0] + 1) + TAUARGUS.GetErrorString(errorCode[0]));
+            }
+            else{
+                double[] xMaxTemp = new double[]{0.0};
+                double xMin = TAUARGUS.GetMinimumCellValue(i, xMaxTemp);
+                double xMax = xMaxTemp[0];
+                if (xMax > 0){
+                    xMax = 1.5 * xMax;}
+                else {xMax = 0;}
+                if (xMin > 0) {
+                    xMin = 0;
+                }
+                if (xMin < 0) {
+                    xMin = 1.5 * xMin;
+                }
+                TableSet tableSet = TableService.getTable(i);
+                tableSet.maxTabVal = xMax;
+                tableSet.minTabVal = xMin;
+                tableSet.isAdditive = true;
+                tableSet.clearHistory();
+                
+                SystemUtils.writeLogbook("Table: "+TableService.getTable(i).toString()  +" has been specified");
             }
         } 
-        for (int i = 0; i < TableService.numberOfTables(); i++) {
-            double[] xMaxTemp = new double[]{0.0};
-            double xMin = tauArgus.GetMinimumCellValue(i, xMaxTemp);
-            double xMax = xMaxTemp[0];
-            if (xMax > 0){
-              xMax = 1.5 * xMax;}
-            else {xMax = 0;}
-            if (xMin > 0) {
-                xMin = 0;
-            }
-            if (xMin < 0) {
-                xMin = 1.5 * xMin;
-            }
-            TableSet tableSet = TableService.getTable(i);
-            tableSet.maxTabVal = xMax;
-            tableSet.minTabVal = xMin;
-            tableSet.isAdditive = true;
-            tableSet.clearHistory();
-        }
         pcs.firePropertyChange("progressMain", null, 100);
-        logger.info("Compute tables completed");
-        for(int i=0;i<TableService.numberOfTables();i++){
-          SystemUtils.writeLogbook("Table: "+TableService.getTable(i).toString()  +" has been specified");
-        }
+        LOGGER.info("Compute tables completed");
         SystemUtils.writeLogbook("Tables have been computed");        
     }
     
   
-    public static void addAdditivityParamBatch( int additParam){
+    public static void addAdditivityParamBatch( int additParam, boolean keepStatus){
             for (TableSet table : tables) {
                 table.additivity = additParam;
+                table.keepStatus = keepStatus;
             }
     }
+    
+    public static void setUseStatusOnly(boolean useStatusOnly){
+        for (TableSet table : tables){
+            table.useStatusOnly = useStatusOnly;
+        }
+    }
+    
     public static void readTables(PropertyChangeListener propertyChangeListener) throws ArgusException, FileNotFoundException, IOException {
         PropertyChangeSupport propertyChangeSupport = new PropertyChangeSupport(TableService.class);
         propertyChangeSupport.addPropertyChangeListener(propertyChangeListener);
@@ -371,16 +379,16 @@ public class TableService {
         Application.setVariables();
 
         try {
-            tauArgus.CleanAll();
+            TAUARGUS.CleanAll();
             TauArgusUtils.setVariables();
-            tauArgus.ThroughTable();
-            tauArgus.SetNumberTab(tables.size());
+            TAUARGUS.ThroughTable();
+            TAUARGUS.SetNumberTab(tables.size());
             for (TableSet table : tables) {
                 table.read(propertyChangeSupport);
             }
         }
-        catch (Exception ex) {
-            tauArgus.CleanAll();
+        catch (IOException | ArgusException ex) {
+            TAUARGUS.CleanAll();
             throw ex;
         }
    }
@@ -396,7 +404,7 @@ public class TableService {
         i1 = c;
         for (i=0;i<ne-1;i++){
           j = tableSet.expVar.get(i+1).index;                    
-          tauArgus.GetVarNumberOfCodes(j, n, something);
+          TAUARGUS.GetVarNumberOfCodes(j, n, something);
           nc[i]=n[0];
         }
         nc[ne-1]=1;
@@ -406,7 +414,7 @@ public class TableService {
         }
         for(i=0;i<ne;i++){
           j = tableSet.expVar.get(i).index;                    
-          tauArgus.GetVarCode(j, c1[i], ct, codeString, isMissing, level);
+          TAUARGUS.GetVarCode(j, c1[i], ct, codeString, isMissing, level);
           if (codeString[0].equals("")){codeString[0] = "Total";}
           hs = hs + codeString[0] + ",";
            //GetVarCode(int VarIndex, int CodeIndex, int[] CodeType, String[] CodeString, int[] IsMissing, int[] Level)

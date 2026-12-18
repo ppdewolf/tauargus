@@ -380,3 +380,61 @@ above to be released in 4.2.0 build 5
 date	   : Jun 29, 2020
 summary	   : (temporary) Fix for rounding error in calculation of cellkey (TauArgusJava.dll) Issue #145
 
+...
+
+Since release 4.2.2
+--------------------------------------------------------------
+date	   : Jan 7, 2022
+summary	   : CKM save table options added when using "write batch"
+
+date	   : Jun 27, 2022
+summary	   : New ptable read function to allow for new format
+
+date	   : Jul 7, 2022
+summary	   : Small bug fixed: in batch maxtime of Modular was set i.s.o. maxtime of Optimal when using <SUPPRESS> OPT(1,25)
+
+date	   : Jul 27, 2022
+summary	   : Set default option for CTA "do you prefer expert version" to "No"
+
+date	   : Sep 9, 2022
+summary	   : Allow "keep status" when making non-additive tabular data additive, including protection levels
+
+date	   : Jan 7, 2023
+summary	   : Added <RECODE> facility to batch
+
+date    : Feb 3, 2023
+summary	   : Added checks for <READTABLE>
+
+date    : Feb 3, 2023
+summary	   : No <SAFETYRULE> with tabular input in batch means "Use Status"
+
+date    : Feb 3, 2023
+summary	   : Write Batch now includes <SPECIFYTABLE> for tabular input
+
+above to be released in 4.2.4
+--------------------------------------------------------------
+
+date	   : Aug 4, 2023
+summary	   : Scrollbar available in selection pane in SelectTableMicroDialog
+
+Parameter calculation GHMIter for Large Model corrected, now consistent with general model
+
+Scrollbar added to info window (e.g. when calculating Intervalle)
+
+date	   : Jan 15, 2024
+summary    : Improved reading hst-file
+
+date       : Jan 19, 2024
+summary    : cleaned some code
+
+date       : Apr 25, 2024
+summary    : Select Table bug fixed (issue #277)
+
+date       : May 2, 2024
+summary    : Corrected percentage info with Optimal
+
+date       : May 6, 2024
+summary    : LOWERMARG and UPPERMARG can be set in Modular Options Dialog (when Anco option = TRUE) and in batch
+
+above to be released in 4.2.5
+--------------------------------------------------------------

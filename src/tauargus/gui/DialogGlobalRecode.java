@@ -61,6 +61,9 @@ import tauargus.service.TableService;
 import tauargus.utils.SingleListSelectionModel;
 import tauargus.utils.TauArgusUtils;
 import tauargus.utils.TreeUtils;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import org.apache.commons.io.FilenameUtils;
 
 public class DialogGlobalRecode extends DialogBase {
 
@@ -184,7 +187,7 @@ public class DialogGlobalRecode extends DialogBase {
         }
     }
         
-    private static final Logger logger = Logger.getLogger(DialogGlobalRecode.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(DialogGlobalRecode.class.getName());
 
     private TauArgus tauArgus = Application.getTauArgusDll();
     private TableSet tableSet;
@@ -236,7 +239,8 @@ public class DialogGlobalRecode extends DialogBase {
             public void valueChanged(ListSelectionEvent e) {
                 if (documentListener.isChanged()) {
                     documentListener.setChanged(false);
-                    saveRecodeInfo(false);
+                    saveTempRecodeFile(new RecodeInfo(textAreaRecodeData.getText(), textFieldMissing1.getText(), textFieldMissing2.getText(), textFieldCodelist.getText()));
+                    //saveRecodeInfo(false);
                 }
                 int selectedRow = tableVariables.getSelectedRow();
                 if (selectedRow != -1) {
@@ -247,23 +251,32 @@ public class DialogGlobalRecode extends DialogBase {
                     panelTree.setVisible(fromTree);
                     treeCode.setVisible(fromTree);
                     buttonUndo.setEnabled(variable.recoded);
+                    buttonSave.setEnabled(variable.recoded);
                     buttonApply.setEnabled(!variable.recoded);
-                    buttonRead.setEnabled(!fromTree);
+                    buttonRead.setEnabled(true);
                     if (fromTree) {
-                        buildTree();
-                        labelTreeResult.setText("");
+                        try{
+                            buildTree();
+                            if (variable.recoded){
+                                labelTreeResult.setText("Tree recode has been applied successfully");
+                                labelTreeResult.setToolTipText(null);
+                            }
+                            else{
+                                labelTreeResult.setText("Tree structure for global recode");
+                                labelTreeResult.setToolTipText(null);
+                            }
+                        }
+                        catch (Exception ex){
+                            JOptionPane.showMessageDialog(DialogGlobalRecode.this, ex.getMessage());        
+                        }
                     } else {
-                        labelRecodeData.setText("Edit box for global recode");
-                        textAreaRecodeData.setText("");
-                        textFieldMissing1.setText("");
-                        textFieldMissing2.setText("");
-                        textFieldCodelist.setText("");
                         if (variable.recoded) {
                             try {
                                 RecodeInfo recodeInfo = variable.readRecodeFile(variable.currentRecodeFile);
                                 textFieldCodelist.setText(variable.currentRecodeCodeListFile);
                                 if (recodeInfo != null) {
-                                    labelRecodeData.setText(variable.currentRecodeFile);
+                                    labelRecodeData.setText("Recode has been applied successfully");
+                                    labelRecodeData.setToolTipText(null);
                                     textAreaRecodeData.setText(recodeInfo.getRecodeData());
                                     textFieldMissing1.setText(recodeInfo.getMissing1());
                                     textFieldMissing2.setText(recodeInfo.getMissing2());
@@ -271,6 +284,14 @@ public class DialogGlobalRecode extends DialogBase {
                                 }
                                } catch (ArgusException | IOException  ex) {
                                 JOptionPane.showMessageDialog(DialogGlobalRecode.this, ex.getMessage());}
+                        }
+                        else{
+                            labelRecodeData.setText("Edit box for global recode");
+                            labelRecodeData.setToolTipText(null);
+                            //textAreaRecodeData.setText("");
+                            //textFieldMissing1.setText("");
+                            //textFieldMissing2.setText("");
+                            //textFieldCodelist.setText("");
                         }
                         textAreaWarning.setText("");
                     }
@@ -331,23 +352,31 @@ public class DialogGlobalRecode extends DialogBase {
             tableVariables.setRowSelectionInterval(0, 0);
         }
         
-        labelRecodeData.setText("Edit box for global recode");
+        if (!variable.recoded){
+            labelRecodeData.setText("Edit box for global recode");
+            labelTreeResult.setText("Tree structure for global recode");
+        }
+        else{
+            labelRecodeData.setText("Recode has been applied successfully");
+            labelTreeResult.setText("Tree recode has been applied successfully");
+        }
 
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
                 if (documentListener.isChanged()) {
                     documentListener.setChanged(false);
-                    saveRecodeInfo(false);
+                    //saveRecodeInfo(false);
                 }
 
                 tauArgus.ApplyRecode();
             }
         });
 
+        pack();
+
         setLocationRelativeTo(this.getParent());
         
-        pack();
         setVisible(true);
     }
 
@@ -367,6 +396,7 @@ public class DialogGlobalRecode extends DialogBase {
         buttonRead = new javax.swing.JButton();
         buttonApply = new javax.swing.JButton();
         buttonUndo = new javax.swing.JButton();
+        buttonSave = new javax.swing.JButton();
         panelClose = new javax.swing.JPanel();
         buttonClose = new javax.swing.JButton();
         panelMissing = new javax.swing.JPanel();
@@ -391,6 +421,8 @@ public class DialogGlobalRecode extends DialogBase {
         treeCode = new javax.swing.JTree();
         labelTreeResult = new javax.swing.JLabel();
 
+        fileChooser.setDialogType(javax.swing.JFileChooser.SAVE_DIALOG);
+
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
 
         tableVariables.setModel(new javax.swing.table.DefaultTableModel(
@@ -410,8 +442,6 @@ public class DialogGlobalRecode extends DialogBase {
             }
         });
         tableVariables.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-        tableVariables.setShowHorizontalLines(false);
-        tableVariables.setShowVerticalLines(false);
         tableVariables.getTableHeader().setReorderingAllowed(false);
         scrollPaneVariables.setViewportView(tableVariables);
 
@@ -438,16 +468,24 @@ public class DialogGlobalRecode extends DialogBase {
             }
         });
 
+        buttonSave.setText("Save");
+        buttonSave.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                buttonSaveActionPerformed(evt);
+            }
+        });
+
         javax.swing.GroupLayout panelRecodeLayout = new javax.swing.GroupLayout(panelRecode);
         panelRecode.setLayout(panelRecodeLayout);
         panelRecodeLayout.setHorizontalGroup(
             panelRecodeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelRecodeLayout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(panelRecodeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(buttonRead, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(buttonApply, javax.swing.GroupLayout.DEFAULT_SIZE, 98, Short.MAX_VALUE)
-                    .addComponent(buttonUndo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGroup(panelRecodeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(buttonRead, javax.swing.GroupLayout.DEFAULT_SIZE, 84, Short.MAX_VALUE)
+                    .addComponent(buttonApply, javax.swing.GroupLayout.DEFAULT_SIZE, 84, Short.MAX_VALUE)
+                    .addComponent(buttonUndo, javax.swing.GroupLayout.DEFAULT_SIZE, 84, Short.MAX_VALUE)
+                    .addComponent(buttonSave, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
         );
         panelRecodeLayout.setVerticalGroup(
@@ -457,8 +495,10 @@ public class DialogGlobalRecode extends DialogBase {
                 .addComponent(buttonRead)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(buttonApply)
-                .addGap(18, 18, 18)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(buttonUndo)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(buttonSave)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
@@ -477,7 +517,7 @@ public class DialogGlobalRecode extends DialogBase {
             panelCloseLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelCloseLayout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(buttonClose, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(buttonClose, javax.swing.GroupLayout.PREFERRED_SIZE, 84, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
         panelCloseLayout.setVerticalGroup(
@@ -485,7 +525,7 @@ public class DialogGlobalRecode extends DialogBase {
             .addGroup(panelCloseLayout.createSequentialGroup()
                 .addContainerGap()
                 .addComponent(buttonClose)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap())
         );
 
         panelMissing.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createEtchedBorder(), "Missing values"));
@@ -512,13 +552,15 @@ public class DialogGlobalRecode extends DialogBase {
         panelMissingLayout.setVerticalGroup(
             panelMissingLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelMissingLayout.createSequentialGroup()
+                .addContainerGap()
                 .addGroup(panelMissingLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(labelMissing1)
                     .addComponent(textFieldMissing1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(panelMissingLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(labelMissing2)
-                    .addComponent(textFieldMissing2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addComponent(textFieldMissing2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         panelRecodeData.setBorder(javax.swing.BorderFactory.createEtchedBorder());
@@ -530,6 +572,7 @@ public class DialogGlobalRecode extends DialogBase {
         scrollPaneRecodeData.setViewportView(textAreaRecodeData);
 
         labelCodelist.setText("Codelist for recode:");
+        labelCodelist.setName(""); // NOI18N
 
         buttonCodelist.setText("...");
         buttonCodelist.addActionListener(new java.awt.event.ActionListener() {
@@ -546,6 +589,7 @@ public class DialogGlobalRecode extends DialogBase {
         textAreaWarning.setColumns(20);
         textAreaWarning.setFont(new java.awt.Font("Arial", 0, 10)); // NOI18N
         textAreaWarning.setRows(5);
+        textAreaWarning.setPreferredSize(new java.awt.Dimension(232, 69));
         jScrollPane1.setViewportView(textAreaWarning);
 
         javax.swing.GroupLayout panelRecodeDataLayout = new javax.swing.GroupLayout(panelRecodeData);
@@ -554,16 +598,16 @@ public class DialogGlobalRecode extends DialogBase {
             panelRecodeDataLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelRecodeDataLayout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(panelRecodeDataLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(scrollPaneRecodeData, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 213, Short.MAX_VALUE)
-                    .addComponent(labelRecodeData, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(labelCodelist, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(panelRecodeDataLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(labelRecodeData, javax.swing.GroupLayout.PREFERRED_SIZE, 232, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(labelCodelist, javax.swing.GroupLayout.PREFERRED_SIZE, 232, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(panelRecodeDataLayout.createSequentialGroup()
-                        .addComponent(textFieldCodelist)
+                        .addComponent(textFieldCodelist, javax.swing.GroupLayout.PREFERRED_SIZE, 206, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(buttonCodelist))
-                    .addComponent(labelWarning, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jScrollPane1))
+                        .addComponent(buttonCodelist, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(labelWarning, javax.swing.GroupLayout.PREFERRED_SIZE, 232, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jScrollPane1)
+                    .addComponent(scrollPaneRecodeData))
                 .addContainerGap())
         );
         panelRecodeDataLayout.setVerticalGroup(
@@ -572,13 +616,13 @@ public class DialogGlobalRecode extends DialogBase {
                 .addContainerGap()
                 .addComponent(labelRecodeData)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(scrollPaneRecodeData)
+                .addComponent(scrollPaneRecodeData, javax.swing.GroupLayout.PREFERRED_SIZE, 242, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(labelCodelist)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(panelRecodeDataLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(textFieldCodelist, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(buttonCodelist))
+                .addGroup(panelRecodeDataLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(buttonCodelist)
+                    .addComponent(textFieldCodelist, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(labelWarning)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
@@ -587,6 +631,7 @@ public class DialogGlobalRecode extends DialogBase {
         );
 
         panelTree.setBorder(javax.swing.BorderFactory.createEtchedBorder());
+        panelTree.setPreferredSize(new java.awt.Dimension(250, 427));
 
         labelMaxLevel.setText("Maximum level:");
 
@@ -598,7 +643,13 @@ public class DialogGlobalRecode extends DialogBase {
             }
         });
 
+        treeCode.setMaximumSize(new java.awt.Dimension(2147483647, 2147483647));
+        treeCode.setMinimumSize(new java.awt.Dimension(12, 20));
         scrollPaneCodeTree.setViewportView(treeCode);
+
+        labelTreeResult.setMaximumSize(new java.awt.Dimension(66, 16));
+        labelTreeResult.setMinimumSize(new java.awt.Dimension(66, 16));
+        labelTreeResult.setPreferredSize(new java.awt.Dimension(66, 16));
 
         javax.swing.GroupLayout panelTreeLayout = new javax.swing.GroupLayout(panelTree);
         panelTree.setLayout(panelTreeLayout);
@@ -606,27 +657,26 @@ public class DialogGlobalRecode extends DialogBase {
             panelTreeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelTreeLayout.createSequentialGroup()
                 .addContainerGap()
-                .addGroup(panelTreeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(scrollPaneCodeTree, javax.swing.GroupLayout.DEFAULT_SIZE, 213, Short.MAX_VALUE)
+                .addGroup(panelTreeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addGroup(panelTreeLayout.createSequentialGroup()
                         .addComponent(labelMaxLevel)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(comboBoxMaxLevel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 0, Short.MAX_VALUE))
-                    .addComponent(labelTreeResult, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addContainerGap())
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(comboBoxMaxLevel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(labelTreeResult, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(scrollPaneCodeTree, javax.swing.GroupLayout.DEFAULT_SIZE, 232, Short.MAX_VALUE))
+                .addGap(8, 8, 8))
         );
         panelTreeLayout.setVerticalGroup(
             panelTreeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(panelTreeLayout.createSequentialGroup()
                 .addContainerGap()
+                .addComponent(labelTreeResult, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(panelTreeLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(labelMaxLevel, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(comboBoxMaxLevel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(scrollPaneCodeTree)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(labelTreeResult, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(scrollPaneCodeTree, javax.swing.GroupLayout.PREFERRED_SIZE, 353, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
 
@@ -641,33 +691,34 @@ public class DialogGlobalRecode extends DialogBase {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(panelRecode, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(panelClose, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(panelMissing, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(panelMissing, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(panelRecodeData, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(panelRecodeData, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(panelTree, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-
-        layout.linkSize(javax.swing.SwingConstants.HORIZONTAL, new java.awt.Component[] {panelRecodeData, panelTree});
-
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addContainerGap()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(panelTree, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(scrollPaneVariables, javax.swing.GroupLayout.DEFAULT_SIZE, 497, Short.MAX_VALUE)
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(panelRecode, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(panelClose, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(panelMissing, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 0, Short.MAX_VALUE))
-                    .addComponent(panelRecodeData, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap())
         );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(panelTree, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(panelRecodeData, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(scrollPaneVariables, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, layout.createSequentialGroup()
+                                .addComponent(panelRecode, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(panelClose, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(panelMissing, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGap(0, 0, Short.MAX_VALUE)))
+                .addContainerGap())
+        );
+
+        panelRecodeData.getAccessibleContext().setAccessibleName("");
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
@@ -680,18 +731,19 @@ public class DialogGlobalRecode extends DialogBase {
             variable.recoded = false;
             variable.truncLevels = 0;
             ((AbstractTableModel)tableVariables.getModel()).fireTableDataChanged();
-            buttonUndo.setEnabled(false);
             if (fromTree) {
                 buildTree();
             }
-            labelTreeResult.setText("");
+            labelTreeResult.setText("Tree structure for global recode");
             labelTreeResult.setForeground(Color.black);
+            labelTreeResult.setToolTipText(null);
             labelWarning.setText("");
             labelWarning.setForeground(Color.black);
-            logger.info("Recode for var: " + variable.name + " has been reversed\n"); // VarName(CurrentVar)
+            LOGGER.info("Recode for var: " + variable.name + " has been reversed\n"); // VarName(CurrentVar)
             SystemUtils.writeLogbook("Recode for var: " + variable.name + " has been reversed");
             buttonApply.setEnabled(true); 
             buttonUndo.setEnabled(false);
+            buttonSave.setEnabled(false);
             buttonRead.setEnabled(!fromTree);
             textAreaWarning.setText("");
         }
@@ -702,7 +754,7 @@ public class DialogGlobalRecode extends DialogBase {
         setVisible(false);
         if (documentListener.isChanged()) {
             documentListener.setChanged(false);
-            saveRecodeInfo(false);
+            //saveRecodeInfo(false);
         }
         
         tauArgus.ApplyRecode();
@@ -714,9 +766,10 @@ public class DialogGlobalRecode extends DialogBase {
     }//GEN-LAST:event_buttonCloseActionPerformed
 
     private void comboBoxMaxLevelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_comboBoxMaxLevelActionPerformed
-        int selectedIndex = comboBoxMaxLevel.getSelectedIndex(); int maxDepth = 0;
+        int selectedIndex = comboBoxMaxLevel.getSelectedIndex(); //int maxDepth = 0;
         if (selectedIndex != -1) {
-            maxDepth = expand(selectedIndex + 1);
+            //maxDepth = expand(selectedIndex + 1);
+            expand(selectedIndex + 1);
         }
     }//GEN-LAST:event_comboBoxMaxLevelActionPerformed
 
@@ -743,34 +796,32 @@ public class DialogGlobalRecode extends DialogBase {
                 labelTreeResult.setText("Tree recode has been applied successfully");
                 labelTreeResult.setForeground(Color.black);
                 ((AbstractTableModel)tableVariables.getModel()).fireTableDataChanged();
-                logger.info("Var: " + variable.name + " has been recoded\n"); // VarName(CurrentVar) 
+                LOGGER.log(Level.INFO, "Var: {0} has been recoded\n", variable.name); 
                 SystemUtils.writeLogbook("Var: " + variable.name + " has been recoded");
                 buildTree();
-                if (Application.isAnco()) {
-//                    int i= JOptionPane.showConfirmDialog(this, "Do you want to save the recoding of the tree", "", JOptionPane.YES_NO_OPTION);
-//                    if (i == JOptionPane.YES_OPTION){
-                       saveRecodeInfo(true);
-                       JOptionPane.showMessageDialog(this, "Reading back has not yet been implemented");
-//                    }
-                }
+                //int i = JOptionPane.showConfirmDialog(this, "Do you want to save the recoding of the tree", "ARGUS-recodefiles", JOptionPane.YES_NO_OPTION);
+                //if (i == JOptionPane.YES_OPTION) 
+                //    saveRecodeInfo(true); // true = for treebased recoding
             } else {
                 JOptionPane.showMessageDialog(this, "This hierarchical recoding could not be applied");
                 labelTreeResult.setText("Tree recode could not be applied");
                 labelTreeResult.setForeground(Color.red);
             }
-        } else {
+        } 
+        else {
             RecodeInfo recodeInfo = new RecodeInfo(
-                    textAreaRecodeData.getText(), 
-                    textFieldMissing1.getText(), 
-                    textFieldMissing2.getText(), 
-                    textFieldCodelist.getText());
+                textAreaRecodeData.getText(), 
+                textFieldMissing1.getText(), 
+                textFieldMissing2.getText(), 
+                textFieldCodelist.getText());
+            
             try {
                 variable.recode(recodeInfo);
                 buttonApply.setEnabled(false);
                 buttonUndo.setEnabled(true);
                 buttonRead.setEnabled(false);
                 textAreaWarning.setText(Variable.RecodeWarning);
-                logger.log(Level.INFO, "Var: {0} has been recoded", variable.name);
+                LOGGER.log(Level.INFO, "Var: {0} has been recoded", variable.name);
                 ((AbstractTableModel)tableVariables.getModel()).fireTableDataChanged();
 //                textAreaRecodeData.requestFocusInWindow();
 //                textAreaRecodeData.setCaretPosition(StrUtils.startingPosition(textAreaRecodeData.getText(), errorLine[0], errorPos[0]));
@@ -812,16 +863,67 @@ public class DialogGlobalRecode extends DialogBase {
             if (fileChooser.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
                 String recodeListFile = fileChooser.getSelectedFile().toString();
                 TauArgusUtils.putDataDirInRegistry(recodeListFile);
-                try {
-                    variable.applyRecodeTree(recodeListFile);
-                    variable.recoded = true;
-                    buildTree();
-                    ((AbstractTableModel)tableVariables.getModel()).fireTableDataChanged();
-                    buttonUndo.setEnabled(true);
-                    // buttonApply.setEnabled(false);
-                    labelTreeResult.setText("Tree recode has been applied successfully");
-                    labelTreeResult.setForeground(Color.black);
-                } catch (Exception ex) {
+                int i, r, j, nc; 
+                String xs;
+                j = TauArgusUtils.getNumberOfCodes(variable.index);
+                int[] Codes = new int[j];
+                buildTree();
+                //r = treeCode.getRowCount(); 
+                nc = 0; 
+                xs = "";
+                try (BufferedReader reader = new BufferedReader(new FileReader(recodeListFile))){
+                    String regel = reader.readLine();
+                    if (!StringUtils.equals(regel, "<TREERECODE>")) {
+                        throw new ArgusException("First line does not start with \"<TREERECODE>\"");
+                    }
+                    while ((regel = reader.readLine()) != null) {
+                        if (StringUtils.isNotBlank(regel)) {
+                            j = TauArgusUtils.getCodeIndex(variable.index, regel);
+                            //hs = String.valueOf(j);
+                            if (j == -1){ 
+                                throw new ArgusException("Code (" + regel + ") not found");
+                            }
+                            Codes[nc] = j;
+                            nc = nc + 1;
+                            xs = xs + " Code: " + Integer.toString(nc) +  " waarde " + Integer.toString(j);
+//                }                      
+                        } 
+                    }
+// Read all codes. We need the inverse order to close all the necessary nodes
+                    for(i=0; i<nc; i++) {
+                        for(j=i+1; j<nc; j++){
+                            if ( Codes[i] < Codes[j] ) { 
+                                r = Codes[j]; 
+                                Codes[j] = Codes[i]; 
+                                Codes[i] = r;
+                            }
+                        }
+                    }
+                    for(i=0; i<nc; i++) {
+                        treeCode.collapseRow(Codes[i]);
+                    }
+              
+                    labelTreeResult.setText(recodeListFile);
+                    labelTreeResult.setToolTipText(recodeListFile);
+//      //      tauArgus.UndoRecode(index);
+//            String regel = reader.readLine();
+//            if (!StringUtils.equals(regel, "<TREERECODE>")) {
+//                throw new ArgusException("First line does not start with \"<TREERECODE>\"");
+//            }
+//            while ((regel = reader.readLine()) != null) {
+//                if (StringUtils.isNotBlank(regel)) {
+//                    int codeIndex = TauArgusUtils.getCodeIndex(index, regel);
+//                    if (codeIndex == -1) {
+//                        throw new ArgusException("Code (" + regel + ") not found");
+//                    } 
+//                    treeCode.
+//                    tauArgus.SetVarCodeActive(index, codeIndex, false);
+//                }
+//            }
+//            tauArgus.DoActiveRecode(index);
+                }
+                catch (Exception ex) {
+//            tauArgus.UndoRecode(index);
                     JOptionPane.showMessageDialog(this, ex.getMessage());
                 }
             }
@@ -835,13 +937,14 @@ public class DialogGlobalRecode extends DialogBase {
                         RecodeInfo recodeInfo = variable.readRecodeFile(fileName);
                         if (recodeInfo != null) {
                             labelRecodeData.setText(fileName);
+                            labelRecodeData.setToolTipText(fileName);
                             textAreaRecodeData.setText(recodeInfo.getRecodeData());
                             textFieldMissing1.setText(recodeInfo.getMissing1());
                             textFieldMissing2.setText(recodeInfo.getMissing2());
                             textFieldCodelist.setText(recodeInfo.getCodeList());
                             variable.currentRecodeFile = fileName;
                         }
-                    } catch (Exception ex) {
+                    } catch (IOException | ArgusException ex) {
                         JOptionPane.showMessageDialog(this, ex.getMessage());
                     }
                 } 
@@ -850,13 +953,32 @@ public class DialogGlobalRecode extends DialogBase {
         tableVariables.setRowSelectionInterval(rowIndex, rowIndex);
     }//GEN-LAST:event_buttonReadActionPerformed
 
-    private void saveRecodeInfo(Boolean forTreeRecode) {
+    private void buttonSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_buttonSaveActionPerformed
+        buttonSave.setEnabled(!saveRecodeInfo(fromTree));
+    }//GEN-LAST:event_buttonSaveActionPerformed
+
+    private void saveTempRecodeFile(RecodeInfo recodeInfo){
+        String tempDir = Application.getTempDir();
+        File f = new File(tempDir, "Argus" + variable.index + ".grc");
+        variable.currentRecodeFile = f.getAbsolutePath();
+        try {
+            variable.writeRecodeFile(variable.currentRecodeFile, recodeInfo);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(DialogGlobalRecode.this, ex.getMessage());
+        }
+    }
+    
+    private boolean saveRecodeInfo(Boolean forTreeRecode) {
         RecodeInfo recodeInfo = new RecodeInfo(textAreaRecodeData.getText(), textFieldMissing1.getText(), textFieldMissing2.getText(), textFieldCodelist.getText());
-        String message;
-        message = "Recode information has been changed.\nSave recodefile?";
-        if (forTreeRecode){message = "Do you want to save the recoded tree information";}
-        int i = JOptionPane.showConfirmDialog(this, message, "ARGUS-recodefiles", JOptionPane.YES_NO_OPTION);
-        if (i == JOptionPane.YES_OPTION) {
+        //int i;
+        //if (forTreeRecode){ // You only get here when you want to save the tree recode
+        //    i = JOptionPane.YES_OPTION;
+        //}
+        //else{
+        //    i = JOptionPane.showConfirmDialog(this, "Recode information has been changed.\nSave recodefile?", "ARGUS-recodefiles", JOptionPane.YES_NO_OPTION);
+        //}
+        // You should only get here when you want to save the recoding
+        //if (i == JOptionPane.YES_OPTION) {
 //        String hs = SystemUtils.getRegString("general", "datadir", "");
 //        if (!hs.equals("")){
 //            File file = new File(hs); 
@@ -866,38 +988,46 @@ public class DialogGlobalRecode extends DialogBase {
             fileChooser.setDialogTitle("Save global recode file");
             fileChooser.setSelectedFile(new File(variable.currentRecodeFile));
             fileChooser.setFileFilter(new FileNameExtensionFilter("Recode files (*.grc)", "grc"));
-            if (fileChooser.showOpenDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
+            if (fileChooser.showSaveDialog(this) == javax.swing.JFileChooser.APPROVE_OPTION) {
                 variable.currentRecodeFile = fileChooser.getSelectedFile().toString();
+                // Add default ".grc" if no extension is given
+                if (FilenameUtils.getExtension(variable.currentRecodeFile).equals("")){
+                    variable.currentRecodeFile = variable.currentRecodeFile + ".grc";
+                }
                 TauArgusUtils.putDataDirInRegistry(variable.currentRecodeFile);
                 if (!forTreeRecode){
                    try {
                        variable.writeRecodeFile(variable.currentRecodeFile, recodeInfo);
-                   } catch (Exception ex) {
+                       textAreaWarning.setText("Recoding saved");
+                   } catch (IOException ex) {
                        JOptionPane.showMessageDialog(DialogGlobalRecode.this, ex.getMessage());
                    }
-                   return;
+                   //return;
                 }
                 else // Save a real tree
                 {
-                    try {
+                    try{
                        variable.writeRecodeTreeFile(variable.currentRecodeFile); 
-                    } catch (Exception ex) {
+                       textAreaWarning.setText("Recoding saved");
+                    } catch (IOException ex) {
                        JOptionPane.showMessageDialog(DialogGlobalRecode.this, ex.getMessage());
-                   }
-                   return;    
-                 }
-                }    
-        }
-        if(forTreeRecode){return;}
-        // we do not need a temp recode file for a hierarchical recode
-        String tempDir = Application.getTempDir();
-        File f = new File(tempDir, "Argus" + variable.index + ".grc");
-        variable.currentRecodeFile = f.getAbsolutePath();
-        try {
-            variable.writeRecodeFile(variable.currentRecodeFile, recodeInfo);
-        } catch (Exception ex) {
-            JOptionPane.showMessageDialog(DialogGlobalRecode.this, ex.getMessage());
-        }
+                    }
+                    //return;    
+                }
+                return true; // actually saved
+            }    
+            else return false; // actually not saved
+        //}
+        //if(!forTreeRecode){ // we do not need a temp recode file for a hierarchical recode
+            //String tempDir = Application.getTempDir();
+            //File f = new File(tempDir, "Argus" + variable.index + ".grc");
+            //variable.currentRecodeFile = f.getAbsolutePath();
+            //try {
+            //    variable.writeRecodeFile(variable.currentRecodeFile, recodeInfo);
+            //} catch (IOException ex) {
+            //    JOptionPane.showMessageDialog(DialogGlobalRecode.this, ex.getMessage());
+            //}
+        //}
     }
 
     private int addChildren(DefaultMutableTreeNode parentNode, VarCodeProperties parentProperties, int codeIndex) {
@@ -979,53 +1109,12 @@ public class DialogGlobalRecode extends DialogBase {
         return maxDepth;
     }
 
-//    /**
-//     * @param args the command line arguments
-//     */
-//    public static void main(String args[]) {
-//        /* Set the Nimbus look and feel */
-//        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-//        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-//         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-//         */
-//        try {
-//            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-//                if ("Nimbus".equals(info.getName())) {
-//                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-//                    break;
-//                }
-//            }
-//        } catch (ClassNotFoundException ex) {
-//            java.util.logging.Logger.getLogger(DialogGlobalRecode.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        } catch (InstantiationException ex) {
-//            java.util.logging.Logger.getLogger(DialogGlobalRecode.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        } catch (IllegalAccessException ex) {
-//            java.util.logging.Logger.getLogger(DialogGlobalRecode.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-//            java.util.logging.Logger.getLogger(DialogGlobalRecode.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-//        }
-//        //</editor-fold>
-//
-//        /* Create and display the dialog */
-//        java.awt.EventQueue.invokeLater(new Runnable() {
-//            public void run() {
-//                DialogGlobalRecode dialog = new DialogGlobalRecode(new javax.swing.JFrame(), true);
-//                dialog.addWindowListener(new java.awt.event.WindowAdapter() {
-//                    @Override
-//                    public void windowClosing(java.awt.event.WindowEvent e) {
-//                        System.exit(0);
-//                    }
-//                });
-//                dialog.setVisible(true);
-//            }
-//        });
-//    }
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton buttonApply;
     private javax.swing.JButton buttonClose;
     private javax.swing.JButton buttonCodelist;
     private javax.swing.JButton buttonRead;
+    private javax.swing.JButton buttonSave;
     private javax.swing.JButton buttonUndo;
     private javax.swing.JComboBox<String> comboBoxMaxLevel;
     private javax.swing.JFileChooser fileChooser;

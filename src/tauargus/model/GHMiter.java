@@ -44,11 +44,11 @@ import tauargus.utils.TauArgusUtils;
  *  * 
  */
 public class GHMiter {
-    // private TauArgus tauArgus;
-    private static final Logger logger = Logger.getLogger(GHMiter.class.getName());
+    // private TauArgus TAUARGUS;
+    private static final Logger LOGGER = Logger.getLogger(GHMiter.class.getName());
     private static String Token;
     //private TableSet tableSet; Not used?????
-    private static final TauArgus tauArgus = Application.getTauArgusDll();
+    private static final TauArgus TAUARGUS = Application.getTauArgusDll();
     private static DecimalFormat ghMiterDecimalFormat;
     public static boolean ShowProto002;
     
@@ -59,7 +59,7 @@ public class GHMiter {
 
         ghMiterDecimalFormat =  SystemUtils.getInternalDecimalFormat(tableSet.respVar.nDecimals);
         //WriteEingabe ;
-        Integer ReturnVal = tauArgus.WriteGHMITERDataCell(Application.getTempFile("EINGABE.TMP"), tableSet.index, false);
+        Integer ReturnVal = TAUARGUS.WriteGHMITERDataCell(Application.getTempFile("EINGABE.TMP"), tableSet.index, false);
         if (!(ReturnVal == 1)) { // Something wrong writing EINGABE
             throw new ArgusException( "Unable to write the file EINGABE for the Hypercube");
         }
@@ -100,7 +100,7 @@ public class GHMiter {
         
         testProto003(tableSet);
 
-        int OkeCode = tauArgus.SetSecondaryGHMITER(Application.getTempFile(ausgabe), tableSet.index, NSec, false);
+        int OkeCode = TAUARGUS.SetSecondaryGHMITER(Application.getTempFile(ausgabe), tableSet.index, NSec, false);
         //OkeCode = 4007;
         if (OkeCode == 4007){
             if (Application.isAnco()) tableSet.ghMiterMessage = "Some frozen/protected cells needed to be suppressed\n"; 
@@ -180,7 +180,8 @@ public class GHMiter {
             GHMiter = SystemUtils.getApplicationDirectory(GHMiter.class).getCanonicalPath();
         } catch (Exception ex) {}
 
-        GHMiter = "\"" + GHMiter + "/Ghmiter4.exe\"";
+        //GHMiter = "\"" + GHMiter + "/Ghmiter4.exe\"";  //Results in double quotes (""GHMiter4.exe""), some systems cannot deal with that correctly 
+        GHMiter += "\\Ghmiter4.exe";
         commandline.add(GHMiter);
 
         TauArgusUtils.writeBatchFileForExec( "RunGH", commandline);       
@@ -251,7 +252,7 @@ public class GHMiter {
             }
             out.close();
         } catch (Exception ex) {
-            logger.log(Level.SEVERE, null, ex);
+            LOGGER.log(Level.SEVERE, null, ex);
             throw new ArgusException("A problem was encountered when preparing the file EINGABE");
         }
     }
@@ -275,22 +276,24 @@ public class GHMiter {
                 j=variable.index;
                 NA = TauArgusUtils.getNumberOfActiveCodes(j);   
                 if (P4 < NA) {P4=NA;}
-                if (P5 < NExpVar) {P5 = NExpVar;}
+                //if (P5 < NExpVar) {P5 = NExpVar;} // ? Why for each i: NExpVar is fixed per table?
             }
+            if (P5 < NExpVar) {P5 = NExpVar;}
         }
         if (Linked) { P5=CoverDim; tableSet = TableService.getTable(0); }
         else        { tableSet = TableService.getTable(tIndex);}
         Hs = "";
         switch (tableSet.ghMiterSize){
-            case 0: Hs = "50960000 200 6000"; 
+            case 0: Hs = "50960000 200 6000"; // Normal
                     break;
-            case 1: P1 = 62500000 + 250 + 225000; 
-                    P1 = (P1 + 63 + P4 + 100000) * 4;
+            case 1: P1 = 62500000 + 250 + 225000; // Large
+                    //P1 = (P1 + 63 + P4 + 100000) * 4; // Why "P1 + 63 + P4" as compared to case 2: "P1 + 63 * P4" ?
+                    P1 = (P1 + 63 * P4 + 100000) * 4; 
                     Hs = Integer.toString(P1) + " 250 25000";
                     break;   
-            case 2: P1 = 9 * tableSet.ghMiterSubtable;
-                    P1 = (62500000 + tableSet.ghMiterSubcode + P1 + 63 * P4 + 100000) * 4;
-                    Hs = Integer.toString(P1)  +" " + Integer.toString(tableSet.ghMiterSubcode)+" "+ Integer.toString(tableSet.ghMiterSubtable);
+            case 2: P1 = 9 * tableSet.ghMiterSubtable; // Manual
+                    P1 = (62500000 + tableSet.ghMiterSubcode + P1 + 63 * P4 + 100000) * 4; // Why "P1 + 63 * P4" as compared to case 1: "P1 + 63 + P4" ?
+                    Hs = Integer.toString(P1)  + " " + Integer.toString(tableSet.ghMiterSubcode)+" "+ Integer.toString(tableSet.ghMiterSubtable);
                     break;             
         }
      
@@ -364,7 +367,7 @@ public class GHMiter {
         // getting info on table-parameters
         HS = String.format(Locale.US,"%10.8f", X); // Using Locale.US to ensure the use decimalseparator = "."
         HS = HS + "  0.00";
-        Integer OkeCode = tauArgus.WriteGHMITERSteuer(Application.getTempFile("STEUER"+number), HS, HS1, TableNumber);
+        Integer OkeCode = TAUARGUS.WriteGHMITERSteuer(Application.getTempFile("STEUER"+number), HS, HS1, TableNumber);
         if (OkeCode != 1) {throw new ArgusException("Unable to write the file STEUER for the Hypercube");}
     }
     

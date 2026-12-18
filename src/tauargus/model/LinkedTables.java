@@ -22,6 +22,7 @@ import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
 import tauargus.extern.dataengine.TauArgus;
@@ -59,14 +60,21 @@ public class LinkedTables {
         return true; 
     }
     
-    public static boolean runLinkedModular(DialogLinkedTables Moeder) throws ArgusException{
+    public static boolean runLinkedModular(DialogLinkedTables Moeder, double MSC, double LM, double UM) throws ArgusException{
         String hs = ""; int i,j; TableSet tableSet0, tableSet;
         Date startDate = new Date();
         if (coverDim > 10){
-            throw new ArgusException ("The total number of explanatory variables for the Modular approach is 10+");
+            throw new ArgusException ("The total number of explanatory variables for the Modular approach should not exceed 10");
         }
+        if (Application.solverSelected==Application.SOLVER_CPLEX){
+            if(!TauArgusUtils.ExistFile(TauArgusUtils.GetCplexLicenceFile())){
+                throw new ArgusException("Cplex license file not found");
+            }
+        }
+        
         for (i=0;i<TableService.numberOfTables();i++){
-            hs = hs + "\n"+ (i+1) + ": "+ TableService.getTableDescription(TableService.getTable(i));        } 
+            hs = hs + "\n"+ (i+1) + ": "+ TableService.getTableDescription(TableService.getTable(i));
+        } 
         SystemUtils.writeLogbook("Start of modular linked tables procedure\n"+
                                  TableService.numberOfTables()+" tables." + hs);
         tableSet0 = TableService.getTable(0);
@@ -84,30 +92,46 @@ public class LinkedTables {
           tableSet.maxHitasTime = tableSet0.maxHitasTime;
         }
         checkCodeList(); //checkCodeLists  //prepareLinked
-        exportTables();//exportTables
+        exportTables(MSC, LM, UM);//exportTables
         //checkHierarchies werd in de oude versie ook niet gedaan.
         runCoverTable();
         
         readResultsBack();
-       Date endDate = new Date();
-       long diff = endDate.getTime()-startDate.getTime();
-       diff = diff / 1000;
-       if ( diff == 0){ diff = 1;}
+        
+        Date endDate = new Date();
+        long diff = endDate.getTime()-startDate.getTime();
+        diff = diff / 1000;
+        if ( diff == 0){ diff = 1;}
 
-       hs = "";
-       for (i=0;i<TableService.numberOfTables();i++){
-         tableSet=TableService.getTable(i); 
-
-         
-         tableSet.processingTime = (int) diff;
-         tableSet.linkSuppressed = true;
-       hs = hs + tableSet.CountSecondaries()+ " suppressions in table "+(i+1) + "\n";
-       }
-       SystemUtils.writeLogbook("End of modular linked tables procedure\n"+
+        hs = "";
+        for (i=0;i<TableService.numberOfTables();i++){
+            tableSet=TableService.getTable(i); 
+            tableSet.processingTime = (int) diff;
+            tableSet.linkSuppressed = true;
+            hs = hs + tableSet.CountSecondaries()+ " suppressions in table "+(i+1) + "\n";
+        }
+        SystemUtils.writeLogbook("End of modular linked tables procedure\n"+
                                  TableService.numberOfTables()+" tables.\n" + 
                                  hs +  
                                  "Processing time: " + diff + " seconds");
         return true;
+    }
+    
+    static boolean CheckForError(StringBuilder Message){
+        String Line, PreviousLine="";
+        try{ 
+            BufferedReader  in  = new BufferedReader(new FileReader(Application.getTempFile("HiTaS.log"))); 
+            PreviousLine = in.readLine();
+            Line = in.readLine();
+            while (!Line.contains("Start at")){
+                PreviousLine = Line;
+                Line = in.readLine();
+            }
+            if (Line.equals("")) {Message.append("Protection mehod was not started"); return false;}
+            return true;
+        }
+        catch (IOException ex){Message.append("HiTaS.log not found"); return false;}
+        catch (NullPointerException ex) {Message.append(PreviousLine); return false;}
     }
     
     static void readResultsBack()throws ArgusException{
@@ -117,7 +141,12 @@ public class LinkedTables {
         String[] totCodes = new String[coverDim];
         String[] regel = new String[1]; Boolean Oke;
         if (!TauArgusUtils.ExistFile(Application.getTempFile("tempTot.txt"))){
-           throw new ArgusException("The results of the protection of the cover table could not be found");}        
+           throw new ArgusException("The results of the protection of the cover table could not be found");}  
+        
+        StringBuilder hs = new StringBuilder("");
+        if (!CheckForError(hs)){
+            throw new ArgusException(hs.toString());
+        }
   
       for (int i=0;i<TableService.numberOfTables();i++){
         tableSet = TableService.getTable(i);
@@ -158,7 +187,7 @@ public class LinkedTables {
       // Apriory files have been made. Read them back
       for (int i=0;i<TableService.numberOfTables();i++){
         tableSet = TableService.getTable(i); 
-        tableSet.suppressINFO = OptiSuppress.ReadHitasINFO("hitas.log");
+        tableSet.suppressINFO = OptiSuppress.ReadHitasINFO("HiTaS.log");
         tableSet.solverUsed = Application.solverSelected;
         int[][] aPrioryStatus = new int[5][2];
         if (TableSet.processAprioryFile(Application.getTempFile("temp"+i+".hst"), i, ";", true, false, false, aPrioryStatus)!=0){
@@ -193,7 +222,7 @@ public class LinkedTables {
      if (result != 0) { throw new ArgusException("Error running the cover table\nReturned value: "+result);}
     }
     
-    static void exportTables()throws ArgusException{
+    static void exportTables(double MSC, double LM, double UM)throws ArgusException{
         // write intermedaite files fro each table temp+i+.tab
         // then merge them into one file tempTot.tab
         // Then write the corresponding metadata file
@@ -266,6 +295,13 @@ public class LinkedTables {
         if (testDistFunction()){ out.write("|\"-3\"");}
         else                   {out.write(hs);}
         out.newLine();
+        // Specific solver may have been set in batchfile (.arb) 
+        switch(Application.solverSelected){
+            case Application.SOLVER_CPLEX:  out.write("<SOLVER>  CPLEX"); break;
+            case Application.SOLVER_XPRESS: out.write("<SOLVER>  XPRESS"); break;
+            case Application.SOLVER_SOPLEX: out.write("<SOLVER>  FREE"); break;
+        }
+        out.newLine();
         out.write("<SAFETYRULE>"); out.newLine();
         out.write("<COVER>"); out.newLine();
         out.write("<READTABLE>"); out.newLine();
@@ -273,9 +309,12 @@ public class LinkedTables {
         hs = "0"; if (tableSet.singletonSingletonCheck){hs = "1";} out.write( hs+", ");
         hs = "0"; if (tableSet.singletonMultipleCheck){hs = "1";} out.write( hs+", ");
         hs = "0"; if (tableSet.minFreqCheck){hs = "1";} out.write( hs);
-        if (tableSet.maxScaleCost != 20000){
-            out.write (", "+tableSet.maxScaleCost);
-        }        
+        //if (tableSet.maxScaleCost != 20000){
+        //    out.write (", "+tableSet.maxScaleCost);
+        //}
+        out.write(", "+ String.valueOf(MSC)); // Always write, even when default
+        out.write(", " + String.valueOf(LM));
+        out.write(", " + String.valueOf(UM));
         out.write (")"); out.newLine();
         out.write("<WRITETABLE> (1, 3, AS+,\""+Application.getTempFile("tempTot.txt")+"\")"); out.newLine();
         out.close();
@@ -365,11 +404,11 @@ public class LinkedTables {
              throw new ArgusException("Unable to read the hypercube results for table "+(i+1));}
          tableSet.processingTime = (int) diff;
          tableSet.linkSuppressed = true;
-         hs = hs + tableSet.CountSecondaries()+ " suppressions in table "+(i+1) + "\n";
+         hs = hs + tableSet.CountSecondaries() + " suppressions in table "+(i+1) + "\n";
        }  
        SystemUtils.writeLogbook("End of Hypercube linked tables procedure\n"+
                                 hs + 
-                               (int) diff+" seconds processing time");
+                               (int) diff +" seconds processing time");
 
        return true;
     }
@@ -577,7 +616,6 @@ public class LinkedTables {
                   coverVarSize[found]=k;
                   coverSourceTab[found] = i;
                   coverVariablesIndex[found] = tableSet.expVar.get(j).index;
-
                  }
              }
              toCoverIndex[i][j] = found;
